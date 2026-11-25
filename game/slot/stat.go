@@ -33,6 +33,10 @@ type MathSimulator interface {
 	// FGC returns counter of triggering free game series, total count of free spins,
 	// and sum of squared free spin series lengths.
 	FGC() (Cfg, Cfs, Qfs float64)
+	// Stx returns Stf - sum of products of base reel payout and awarded
+	// free spin length across all combinations and Stb - Sum of base reel
+	// payouts on spins where any bonus mini-game is triggered.
+	Stx() (Stf, Stb float64)
 }
 
 type ScanPar = game.ScanPar
@@ -53,6 +57,15 @@ func Efs(s MathSimulator) (HRfg, EK, EK2 float64) {
 	HRfg = Cfg / N
 	EK = Cfs / N
 	EK2 = Qfs / N
+	return
+}
+
+// Returns expectation of Stf, Stb values.
+func Etx(s MathSimulator) (Etf, Etb float64) {
+	var N = s.Count()
+	var Stf, Stb = s.Stx()
+	Etf = Stf / N
+	Etb = Stb / N
 	return
 }
 

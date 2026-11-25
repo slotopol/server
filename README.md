@@ -144,22 +144,22 @@ Let's examine the scan output values ​​using an example of `Gonzo's Quest` s
 ```txt
 $ slot_debug scan -g=netent/gonzosquest -r=95 --full
 selected 20 lines
-completed 100% (50722560), time spent 9.38886s
+completed 100% (50722560), time spent 10.9976486s
 
 reels lengths [34, 37, 35, 36, 32], total reshuffles 50722560
 base: µ = 90.41822%, sigma(base) = 5.72795
 free: HRfg = 1/564.49, E[K] = 0.017715, q = 0.018035
 RTP = 90.418*(1 + 0.018035*3) = 95.310212%
-sigma = 6.28551, VI[95%] = 12.3194 (Medium-High)
-CI[95%] = 69003, bankroll[CI] = 6472.22
+sigma = 6.41938, VI[95%] = 12.5818 (Medium-High)
+CI[95%] = 71974, bankroll[CI] = 6750.8697
 
 RTP spread for spins number with confidence 95%:
-    1000: 56.35% ... 134.27%
-   10000: 82.99% ... 107.63%
-   69003: 90.62% ... 100.00%
-  100000: 91.41% ... 99.21%
- 1000000: 94.08% ... 96.54%
-10000000: 94.92% ... 95.70%
+    1000: {55.52%...135.10%}
+   10000: {82.73%...107.89%}
+   71974: {90.62%...100.00%}
+  100000: {91.33%...99.29%}
+ 1000000: {94.05%...96.57%}
+10000000: {94.91%...95.71%}
 
 cascade metrics:
 N[1] = 17002368, Ec1 = Kf1 = 1/2.9833
@@ -169,7 +169,7 @@ N[4] = 284544, Ec4 = 1/178.26, Kf4 = 1/3.4251
 N[5] = 62208, Ec5 = 1/815.37, Kf5 = 1/4.5741
 N[6] = 12672, Ec6 = 1/4002.7, Kf6 = 1/4.9091
 N[7] = 3456, Ec7 = 1/14677, Kf7 = 1/3.6667
-Mcascade = 1.8768, ACL = 1.3153, Kfading = 1/3.9376, Ncascmax = 8
+Mcascade = 1.8768, ACL = 1.3153, Kfading = 1/3.9376, Ncascmax = 7
 
 symbols contribution to payouts:
 sym rate%  rtp% |     1     2     3     4     5

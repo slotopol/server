@@ -151,17 +151,24 @@ func (sp *StatPage) SumPays() (sum float64) {
 	return
 }
 
-func (sp *StatPage) Update(wins Wins) (pay float64) {
+// Updates statistics for current screen.
+// Returns sum of pays, trigger freespins and trigger bonus mini-game flags.
+// Cases of win combinations:
+//   * {pay, mp, li, sym, num} - line pay
+//   * {pay, mp, sym, num} - scatters pay, li=0 or absent
+//   * {...bid} - bonus, by line if `li` has, or by scatters; sym&num - optional
+//   * {...jid} - progressive jackpot
+func (sp *StatPage) Update(wins Wins) (pay float64, tf int, tb int) {
 	for _, wi := range wins {
 		if wi.Sym > 0 && wi.Num > 0 {
 			sp.C[wi.Sym-1][wi.Num-1]++
 		}
 		if wi.Pay != 0 {
 			var p = wi.Pay * wi.MP
-			if wi.Sym > 0 { // symbols pay
-				sp.S[wi.Sym-1][wi.Num-1] += p
-			} else { // bonus pay, only 2 cases can be
+			if wi.BID != 0 { // bonus pay, can be by symbols or without it
 				sp.Sb[wi.BID-1] += p
+			} else { // symbols pay, only 2 cases can be
+				sp.S[wi.Sym-1][wi.Num-1] += p
 			}
 			pay += p
 		}
@@ -169,9 +176,11 @@ func (sp *StatPage) Update(wins Wins) (pay float64) {
 			sp.Cfg++
 			sp.Cfs += uint64(wi.FS)
 			sp.Qfs += uint64(wi.FS * wi.FS)
+			tf += wi.FS
 		}
 		if wi.BID != 0 {
 			sp.Cb[wi.BID-1]++
+			tb++
 		}
 		if wi.JID != 0 {
 			sp.Cj[wi.JID-1]++
@@ -182,9 +191,11 @@ func (sp *StatPage) Update(wins Wins) (pay float64) {
 }
 
 type StatSnap struct {
-	EC uint64      `yaml:"EC"`
-	Q  float64     `yaml:"Q"`
-	A  []*StatPage `yaml:"A"`
+	EC  uint64      `yaml:"EC"`
+	Q   float64     `yaml:"Q"`
+	Stf float64     `yaml:"Stf,omitempty"` // for triggered freegames spins, ∑(pay * length)
+	Stb float64     `yaml:"Stb,omitempty"` // for triggered bonus spins, ∑(pays)
+	A   []*StatPage `yaml:"A"`
 }
 
 // StatSnap implements Simulator interface.
@@ -222,9 +233,11 @@ func (ss *StatSnap) MakeSym(sym Sym, rn int) *StatSnap {
 
 func (ss *StatSnap) Clone() Simulator {
 	var clone = &StatSnap{
-		EC: ss.EC,
-		Q:  ss.Q,
-		A:  make([]*StatPage, len(ss.A)),
+		EC:  ss.EC,
+		Q:   ss.Q,
+		Stf: ss.Stf,
+		Stb: ss.Stb,
+		A:   make([]*StatPage, len(ss.A)),
 	}
 	for cfn, sp := range ss.A {
 		clone.A[cfn] = sp.Clone()
@@ -235,6 +248,8 @@ func (ss *StatSnap) Clone() Simulator {
 func (ss *StatSnap) Clear() {
 	ss.EC = 0
 	ss.Q = 0
+	ss.Stf = 0
+	ss.Stb = 0
 	for _, sp := range ss.A {
 		sp.Clear()
 	}
@@ -249,44 +264,14 @@ func (ss *StatSnap) Add(as Simulator) {
 	}
 	ss.EC += op.EC
 	ss.Q += op.Q
+	ss.Stf += op.Stf
+	ss.Stb += op.Stb
 	if len(ss.A) > len(op.A) {
 		panic(ErrSizeMatch)
 	}
 	for cfn, sp := range ss.A {
 		sp.Add(op.A[cfn])
 	}
-}
-
-// SymPays returns sum of pays for given 1-based symbol.
-func (ss *StatSnap) SymPays(sym Sym) (sum float64) {
-	for _, sp := range ss.A {
-		if sp.N == 0 {
-			break
-		}
-		sum += sp.SymPays(sym)
-	}
-	return
-}
-
-// SumPays returns sum of pays by all symbols and bonuses.
-func (ss *StatSnap) SumPays() (sum float64) {
-	for _, sp := range ss.A {
-		if sp.N == 0 {
-			break
-		}
-		sum += sp.SumPays()
-	}
-	return
-}
-
-// CascNum returns number of reshuffles with given cascade number
-// with avalanche end on this number.
-func (ss *StatSnap) CascNum(n int) (sum uint64) {
-	sum = ss.A[n].N
-	if n < len(ss.A)-1 {
-		sum -= ss.A[n+1].N
-	}
-	return
 }
 
 // Count returns number of processed grid reshuffles, including with no wins.
@@ -342,6 +327,45 @@ func (ss *StatSnap) Cb(bid int) float64 {
 	return float64(sum)
 }
 
+// Stx returns Stf - sum of products of base reel payout and awarded
+// free spin length across all combinations and Stb - Sum of base reel
+// payouts on spins where any bonus mini-game is triggered.
+func (ss *StatSnap) Stx() (Stf, Stb float64) {
+	return ss.Stf, ss.Stb
+}
+
+// SymPays returns sum of pays for given 1-based symbol.
+func (ss *StatSnap) SymPays(sym Sym) (sum float64) {
+	for _, sp := range ss.A {
+		if sp.N == 0 {
+			break
+		}
+		sum += sp.SymPays(sym)
+	}
+	return
+}
+
+// SumPays returns sum of pays by all symbols and bonuses.
+func (ss *StatSnap) SumPays() (sum float64) {
+	for _, sp := range ss.A {
+		if sp.N == 0 {
+			break
+		}
+		sum += sp.SumPays()
+	}
+	return
+}
+
+// CascNum returns number of reshuffles with given cascade number
+// with avalanche end on this number.
+func (ss *StatSnap) CascNum(n int) (sum uint64) {
+	sum = ss.A[n].N
+	if n < len(ss.A)-1 {
+		sum -= ss.A[n+1].N
+	}
+	return
+}
+
 // Cascade multiplier.
 func (ss *StatSnap) Mcascade() float64 {
 	return ss.SumPays() / ss.A[0].SumPays()
@@ -389,8 +413,14 @@ func (ss *StatSnap) Simulate(g SlotGame, wins *Wins, mrtp float64) {
 			ss.EC++
 			return
 		}
-		if pay := ss.A[0].Update(*wins); pay != 0 {
+		if pay, tf, tb := ss.A[0].Update(*wins); pay > 0 {
 			ss.Q += pay * pay
+			if tf > 0 {
+				ss.Stf += pay * float64(tf)
+			}
+			if tb > 0 {
+				ss.Stb += pay
+			}
 		}
 		return
 	}
@@ -398,6 +428,7 @@ func (ss *StatSnap) Simulate(g SlotGame, wins *Wins, mrtp float64) {
 	var gc = g.(Cascade)
 	var err error
 	var pay float64
+	var tf, tb int
 	var cfn int
 	for cfn = range FallLimit {
 		gc.UntoFall()
@@ -405,7 +436,10 @@ func (ss *StatSnap) Simulate(g SlotGame, wins *Wins, mrtp float64) {
 		if err = g.Scanner(wins); err != nil {
 			break
 		}
-		pay += ss.A[cfn].Update((*wins)[wp:])
+		var p, f, b = ss.A[cfn].Update((*wins)[wp:])
+		pay += p
+		tf += f
+		tb += b
 		gc.Strike((*wins)[wp:])
 		if len(*wins) == wp {
 			break
@@ -419,6 +453,12 @@ func (ss *StatSnap) Simulate(g SlotGame, wins *Wins, mrtp float64) {
 	}
 	if pay > 0 {
 		ss.Q += pay * pay
+		if tf > 0 {
+			ss.Stf += pay * float64(tf)
+		}
+		if tb > 0 {
+			ss.Stb += pay
+		}
 	}
 	if err != nil {
 		ss.EC++
