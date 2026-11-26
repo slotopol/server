@@ -40,6 +40,7 @@ func Parsheet_solereelrecur(w io.Writer, sp *ScanPar, s MathSimulator, cost floa
 		}
 	}
 	Print_all(w, sp, s, EV, DX)
+	Print_bonusbuy(w, sp, s, EV, m*µ, EK)
 	return EV, DX
 }
 
@@ -86,46 +87,51 @@ func Parsheet_affixrecur(w io.Writer, sp *ScanPar, s MathSimulator, cost float64
 // Parsheet for model with different reel lengths, independent counters
 // for each set, recursive re-triggers within bonus spins (which evaluate
 // on the bonus reel set), and a multiplier `m` applied to bonus spins.
-func Parsheet_dualreelrecur(w io.Writer, sp *ScanPar, sr MathSimulator, sb MathSimulator, cost float64) (float64, float64) {
+func Parsheet_dualreelrecur(w io.Writer, sp *ScanPar, sr MathSimulator, sf MathSimulator, cost float64) (float64, float64) {
 	const m = 1
 	// regular reels parameters
 	var µr, Dr = EvD(sr, cost)
 	var HRfg, EKr, EK2r = Efs(sr)
+	var Etfr, _ = Etx(sr)
 	var VarKr = EK2r - EKr*EKr
+	var Cxkr = Etfr - µr*EKr
 	// bonus reels parameters
-	var µb, Db = EvD(sb, cost)
-	var _, EKb, EK2b = Efs(sb)
-	var VarKb = EK2b - EKb*EKb
+	var µf, Df = EvD(sf, cost)
+	var _, EKf, EK2f = Efs(sf)
+	var Etff, _ = Etx(sf)
+	var VarKf = EK2f - EKf*EKf
+	var Cxkf = Etff - µf*EKf
 	// aggregate parameters
-	var a = 1 / (1 - EKb)
-	var q = EKr * a
-	var VarNfg = VarKr*a*a + VarKb*EKr*a*a*a
-	var EV = µr + q*m*µb
-	var DX = Dr + m*m*(µb*µb*VarNfg+q*Db)
+	var SEK = 1 / (1 - EKf)
+	var q = EKr * SEK
+	var VarNfg = VarKr*SEK*SEK + VarKf*EKr*SEK*SEK*SEK
+	var EV = µr + q*m*µf
+	var DX = Dr + m*m*(µf*µf*VarNfg+q*Df) + 2*m*µf*SEK*(Cxkr+q*m*Cxkf)
 	if sp.IsMain() {
 		fmt.Fprintf(w, "µ = %.8g%%, sigma(base) = %.6g\n", µr*100, math.Sqrt(Dr))
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, q = %.5g\n", 1/HRfg, EKr, q)
-		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µb*100, EV*100)
+		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µf*100, EV*100)
 	}
 	Print_all(w, sp, sr, EV, DX)
+	Print_bonusbuy(w, sp, sr, EV, µf, EKf)
 	return EV, DX
 }
 
 // Parsheet to calculate bonus reel in dual-reel set model.
-func Parsheet_affixonce(w io.Writer, sp *ScanPar, s MathSimulator, cost float64, Lr, Lb float64) (float64, float64) {
+func Parsheet_affixonce(w io.Writer, sp *ScanPar, s MathSimulator, cost float64, Lr, Lf float64) (float64, float64) {
 	const m = 1
 	var µ, D = EvD(s, cost)
 	var HRfg, EK, EK2 = Efs(s)
-	var pb = HRfg                    // P
-	var Pre = 1 - math.Pow(1-pb, Lr) // P(A)=1−(1−P)^N
-	var EV = m * µ * (1 + Pre*Lb/Lr)
-	var Etotal = Lr + Lb*Pre
-	var Vlen = µ * µ * Lb * Lb * Pre * (1 - Pre)
+	var pf = HRfg                    // P
+	var Pre = 1 - math.Pow(1-pf, Lr) // P(A)=1−(1−P)^N
+	var EV = m * µ * (1 + Pre*Lf/Lr)
+	var Etotal = Lr + Lf*Pre
+	var Vlen = µ * µ * Lf * Lf * Pre * (1 - Pre)
 	var DX = m * m * (Etotal*D + Vlen)
 	if sp.IsFG() {
 		fmt.Fprintf(w, "symbols: µ = %.8g%%, sigma(sym) = %.6g\n", µ*100, math.Sqrt(D))
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, E[K2] = %.5g\n", 1/HRfg, EK, EK2)
-		fmt.Fprintf(w, "RTP = %.5g*(1+%.5g) = %.8g%%\n", µ*100, Pre*Lb/Lr, EV*100)
+		fmt.Fprintf(w, "RTP = %.5g*(1+%.5g) = %.8g%%\n", µ*100, Pre*Lf/Lr, EV*100)
 	}
 	Print_delta(w, sp, s, EV, DX)
 	Print_vi(w, sp, DX)
@@ -135,29 +141,36 @@ func Parsheet_affixonce(w io.Writer, sp *ScanPar, s MathSimulator, cost float64,
 
 // Parsheet for model utilizing two independent reel sets under the constraint
 // that Free Spins can re-trigger at most once during a bonus feature.
-func Parsheet_dualreelonce(w io.Writer, sp *ScanPar, sr MathSimulator, sb MathSimulator, cost float64, Lr, Lb float64) (float64, float64) {
+func Parsheet_dualreelonce(w io.Writer, sp *ScanPar, sr MathSimulator, sf MathSimulator, cost float64, Lr, Lf float64) (float64, float64) {
 	const m = 1
 	// regular reels parameters
 	var µr, Dr = EvD(sr, cost)
 	var HRfg, EKr, EK2r = Efs(sr)
+	var Etfr, _ = Etx(sr)
 	var VarKr = EK2r - EKr*EKr
+	var Cxkr = Etfr - µr*EKr
 	// bonus reels parameters
-	var µb, Db = EvD(sb, cost)
-	var pb, _, _ = Efs(sb)
+	var µf, Df = EvD(sf, cost)
+	var pf, EKf, _ = Efs(sf)
+	var Etff, _ = Etx(sf)
+	var Cxkf = Etff - µf*pf*Lf
 	// aggregate parameters
-	var Pre = 1 - math.Pow(1-pb, Lr)
-	var q = EKr + HRfg*Lb*Pre
-	var VarLex = HRfg*Lb*Lb*Pre*(1-Pre) + Pre*Pre*Lb*Lb*HRfg*(1-HRfg)
-	var CovKrLex = Lr * Lb * Pre * HRfg * (1 - HRfg)
+	var Pre = 1 - math.Pow(1-pf, Lr)
+	var q = EKr + HRfg*Lf*Pre
+	var CovXrY = m * µf * (1 + Lf*Pre/Lr) * Cxkr
+	var Covint = HRfg * (Pre / pf) * (m * Cxkf) * (m * µf)
+	var VarLex = HRfg*Lf*Lf*Pre*(1-Pre) + Pre*Pre*Lf*Lf*HRfg*(1-HRfg)
+	var CovKrLex = Lr * Lf * Pre * HRfg * (1 - HRfg)
 	var VarNfg = VarKr + 2*CovKrLex + VarLex
-	var EV = µr + q*m*µb
-	var DX = Dr + m*m*(µb*µb*VarNfg+q*Db)
+	var EV = µr + q*m*µf
+	var DX = Dr + m*m*(µf*µf*VarNfg+q*Df) + 2*CovXrY + 2*Covint
 	if sp.IsMain() {
 		fmt.Fprintf(w, "µ = %.8g%%, sigma(base) = %.6g\n", µr*100, math.Sqrt(Dr))
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, q = %.5g\n", 1/HRfg, EKr, q)
-		fmt.Fprintf(w, "Pb = %.6g, Pre = %.6g, E[Lex] = %.5g\n", pb, Pre, Lb*Pre)
-		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µb*100, EV*100)
+		fmt.Fprintf(w, "Pb = %.6g, Pre = %.6g, E[Lex] = %.5g\n", pf, Pre, Lf*Pre)
+		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µf*100, EV*100)
 	}
 	Print_all(w, sp, sr, EV, DX)
+	Print_bonusbuy(w, sp, sr, EV, µf, EKf)
 	return EV, DX
 }

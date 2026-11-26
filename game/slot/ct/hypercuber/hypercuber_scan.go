@@ -10,15 +10,15 @@ import (
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(1/2) bonus reels calculations\n")
-	var sb = slot.NewSnapCascade(sn, 15)
+	var sf = slot.NewSnapCascade(sn, 15)
 	{
 		var g = NewGame()
 		g.FSR = 15                                     // set free spins mode
 		g.M = [5]float64{Mavr, Mavr, Mavr, Mavr, Mavr} // set multipliers to average value for RTP calculation
 		var calc = func(w io.Writer) (float64, float64) {
-			return slot.Parsheet_affixrecur(w, sp, sb, g.Cost())
+			return slot.Parsheet_affixrecur(w, sp, sf, g.Cost())
 		}
-		slot.ScanReels(ctx, sp, sb, g, calc)
+		slot.ScanReels(ctx, sp, sf, g, calc)
 	}
 
 	if ctx.Err() != nil {
@@ -30,7 +30,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	{
 		var g = NewGame()
 		var calc = func(w io.Writer) (float64, float64) {
-			return slot.Parsheet_dualreelrecur(w, sp, sr, sb, g.Cost())
+			return slot.Parsheet_dualreelrecur(w, sp, sr, sf, g.Cost())
 		}
 		return slot.ScanReels(ctx, sp, sr, g, calc)
 	}

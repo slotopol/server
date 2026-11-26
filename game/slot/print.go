@@ -192,3 +192,19 @@ func Print_all(w io.Writer, sp *ScanPar, s MathSimulator, µ, D float64) {
 	}
 	Print_raw(w, sp, s)
 }
+
+// "Bonus Buy" calculation for freespins.
+func Print_bonusbuy(w io.Writer, sp *ScanPar, s MathSimulator, EV, µf, EKf float64) {
+	if !(sp.IsFG() && sp.IsVI()) {
+		return
+	}
+	var Cfg, Cfs, _ = s.FGC()
+	var Stf, _ = s.Stx()
+	var L_r = Cfs / Cfg
+	var X_tr = Stf / Cfs
+	var EW = X_tr + L_r/(1-EKf)*µf
+	var Cbuy = EW / EV
+	fmt.Fprintln(w)
+	fmt.Fprintf(w, "feature buy:\n")
+	fmt.Fprintf(w, "<L> = %.5g, <Xtr> = %.5g, Cbuy = %.5g\n", L_r, X_tr, Cbuy)
+}

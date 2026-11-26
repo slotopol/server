@@ -11,19 +11,19 @@ import (
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(1/2) free games calculations\n")
-	var sb = slot.NewSnapFlat(sn, 5)
+	var sf = slot.NewSnapFlat(sn, 5)
 	{
 		var g = NewGame(sp.Sel)
 		g.FSR = 10 // set free spins mode
 		var reels = g.GetReels(sp.MRTP)
 		var calc = func(w io.Writer) (float64, float64) {
-			return slot.Parsheet_affixsimple(w, sp, sb, g.Cost())
+			return slot.Parsheet_affixsimple(w, sp, sf, g.Cost())
 		}
 
 		func() {
 			var ctx2, cancel2 = context.WithCancel(ctx)
 			defer cancel2()
-			slot.BruteForce5x3Big(ctx2, sp, sb, g, reels.Reel(1), BonusReel, reels.Reel(5))
+			slot.BruteForce5x3Big(ctx2, sp, sf, g, reels.Reel(1), BonusReel, reels.Reel(5))
 		}()
 		calc(os.Stdout)
 	}
@@ -37,7 +37,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	{
 		var g = NewGame(sp.Sel)
 		var calc = func(w io.Writer) (float64, float64) {
-			return slot.Parsheet_dualreelrecur(w, sp, sr, sb, g.Cost())
+			return slot.Parsheet_dualreelrecur(w, sp, sr, sf, g.Cost())
 		}
 		return slot.ScanReels(ctx, sp, sr, g, calc)
 	}

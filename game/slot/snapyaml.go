@@ -147,21 +147,21 @@ func alignedMatrixNode[T Number](m [][]T) *yaml.Node {
 		widths[j] = numWidth(maxV)
 	}
 
-	var sb strings.Builder
+	var sf strings.Builder
 	for i, row := range m {
-		sb.Reset()
-		sb.WriteByte('[')
+		sf.Reset()
+		sf.WriteByte('[')
 		for j, val := range row {
 			if j > 0 {
-				sb.WriteString(", ")
+				sf.WriteString(", ")
 			}
-			fmt.Fprintf(&sb, "%*s", widths[j], formatNum(val))
+			fmt.Fprintf(&sf, "%*s", widths[j], formatNum(val))
 		}
-		sb.WriteByte(']')
+		sf.WriteByte(']')
 
 		node.Content = append(node.Content, &yaml.Node{
 			Kind:        yaml.ScalarNode,
-			Value:       sb.String(),
+			Value:       sf.String(),
 			LineComment: fmt.Sprintf("sym %d", i+1),
 		})
 	}

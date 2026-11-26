@@ -144,7 +144,7 @@ Let's examine the scan output values ​​using an example of `Gonzo's Quest` s
 ```txt
 $ slot_debug scan -g=netent/gonzosquest -r=95 --full
 selected 20 lines
-completed 100% (50722560), time spent 10.9976486s
+completed 100% (50722560), time spent 10.5083254s
 
 reels lengths [34, 37, 35, 36, 32], total reshuffles 50722560
 base: µ = 90.41822%, sigma(base) = 5.72795
@@ -193,6 +193,9 @@ cfn rate%  rtp%
  5:  0.16  0.15
  6:  0.03  0.02
  7:     0     0
+
+feature buy:
+<L> = 10, <Xtr> = 17.397, Cbuy = 47.226
 ```
 
 Here output means:
@@ -234,6 +237,8 @@ Here output means:
 * `symbols contribution` - shows the average contribution of each symbol to the payouts. `rate` column is share of payout, `rtp` column is share of RTP. At right side shares of symbols to payout by combinations lengths. This table shows how reels are balanced by payout.
 
 * `cascades contribution` - shows the average contribution of each cascade fall to the payout.
+
+* `Cbuy` - cost of "Feature Buy" for current RTP. Shows minimum sum that player should pay to buy trigger spin that starts random free spins feature. Where `<L>` is average length of start free spins serie on trigger spin, `<Xtr>` is average payout of trigger spin.
 
 See [Mathematical Model: Sole-Reel Set (Recursive Re-Triggers)](https://github.com/slotopol/server/wiki/sole-reel-recursive) page on project's wiki.
 

@@ -11,14 +11,14 @@ import (
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(1/2) bonus games calculations\n")
-	var sb = slot.NewSnapFlat(sn, 5)
+	var sf = slot.NewSnapFlat(sn, 5)
 	{
 		var g = NewGame(sp.Sel)
 		g.BM = true // set bonus mode
 		var calc = func(w io.Writer) (float64, float64) {
-			return slot.Parsheet_simple(w, sp, sb, g.Cost())
+			return slot.Parsheet_simple(w, sp, sf, g.Cost())
 		}
-		slot.ScanReels(ctx, sp, sb, g, calc)
+		slot.ScanReels(ctx, sp, sf, g, calc)
 	}
 
 	if ctx.Err() != nil {
@@ -34,7 +34,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		var cost = g.Cost()
 		var calc = func(w io.Writer) (float64, float64) {
 			// bonus reels parameters
-			var µb, Dsymb = slot.EvD(sb, cost)
+			var µb, Dsymb = slot.EvD(sf, cost)
 			// regular reels parameters
 			var µr, Dsymr = slot.EvD(sr, cost)
 			var rtp = µr*(1-Pbm) + µb*Pbm
