@@ -21,7 +21,7 @@ func Print_delta(w io.Writer, sp *ScanPar, ss MathSimulator, µ, D float64) {
 		return
 	}
 	var sigma = math.Sqrt(D)
-	var vi = game.GetZ(sp.Conf) * sigma
+	var vi = game.Ztwo(sp.Conf) * sigma
 	var N = ss.Count()
 	var Δ = vi / math.Sqrt(N)
 	fmt.Fprintf(w, "Δ[%.4g%%] = %.4g%%, {%.8g...%.8g}\n", sp.Conf*100, Δ*100, (µ-Δ)*100, (µ+Δ)*100)
@@ -36,7 +36,7 @@ func Print_vi(w io.Writer, sp *ScanPar, D float64) {
 		return
 	}
 	var sigma = math.Sqrt(D)
-	var vi = game.GetZ(sp.Conf) * sigma
+	var vi = game.Ztwo(sp.Conf) * sigma
 	fmt.Fprintf(w, "sigma = %.6g, VI[%.4g%%] = %.6g (%s)\n", sigma, sp.Conf*100, vi, game.VIname5[game.VIclass5(sigma)])
 }
 
@@ -52,9 +52,12 @@ func Print_ci(w io.Writer, sp *ScanPar, µ, D float64) {
 		return
 	}
 	var sigma = math.Sqrt(D)
-	var ci = game.CI(sp.Conf, µ, sigma)
-	var BRci = game.BankrollPlayer(sp.Conf, µ, sigma, ci)
-	fmt.Fprintf(w, "CI[%.4g%%] = %d, bankroll[CI] = %.8g\n", sp.Conf*100, int(ci+0.5), BRci)
+	var Nmax = game.BRcasinoNmax(sp.Conf, µ, sigma)
+	var BR = game.BRcasinoMax(sp.Conf, µ, sigma)
+	var ci = game.CIone(sp.Conf, µ, sigma)
+	var BRci = game.BRplayer(sp.Conf, µ, sigma, ci)
+	fmt.Fprintf(w, "for casino: Nmax[%.4g%%] = %d, bankroll[Nmax] = %.8g\n", sp.Conf*100, int(Nmax+0.5), BR)
+	fmt.Fprintf(w, "for player: CI[%.4g%%] = 4Nmax = %d, bankroll[CI] = %.8g\n", sp.Conf*100, int(ci+0.5), BRci)
 }
 
 func Print_spread(w io.Writer, sp *ScanPar, µ, D float64) {
@@ -69,15 +72,15 @@ func Print_spread(w io.Writer, sp *ScanPar, µ, D float64) {
 	fmt.Fprintf(w, "RTP spread for spins number with confidence %.4g%%:\n", sp.Conf*100)
 	var N = []int{1e3, 1e4, 1e5, 1e6, 1e7}
 	var sigma = math.Sqrt(D)
-	var vi = game.GetZ(sp.Conf) * sigma
-	var ci = game.CI(sp.Conf, µ, sigma)
+	var vi = game.Ztwo(sp.Conf) * sigma
+	var ci = game.CItwo(sp.Conf, µ, sigma)
 	if ci < 1e7 {
 		N = append(N, int(ci+0.5))
 		sort.Ints(N)
 	}
 	for _, n := range N {
 		var Δ = vi / math.Sqrt(float64(n))
-		fmt.Fprintf(w, "%8d: {%.2f%%...%.2f%%}\n", n, (µ-Δ)*100, (µ+Δ)*100)
+		fmt.Fprintf(w, "%8d: %.2f%% ... %.2f%%\n", n, (µ-Δ)*100, (µ+Δ)*100)
 	}
 }
 
@@ -193,18 +196,18 @@ func Print_all(w io.Writer, sp *ScanPar, s MathSimulator, µ, D float64) {
 	Print_raw(w, sp, s)
 }
 
-// "Bonus Buy" calculation for freespins.
+// "Feature Buy" calculation for freespins.
 func Print_bonusbuy(w io.Writer, sp *ScanPar, s MathSimulator, EV, µf, EKf float64) {
 	if !(sp.IsFG() && sp.IsVI()) {
 		return
 	}
 	var Cfg, Cfs, _ = s.FGC()
 	var Stf, _ = s.Stx()
-	var L_r = Cfs / Cfg
-	var X_tr = Stf / Cfs
-	var EW = X_tr + L_r/(1-EKf)*µf
-	var Cbuy = EW / EV
+	var Lmr = Cfs / Cfg
+	var Wmtr = Stf / Cfs
+	var Wfg = Wmtr + Lmr/(1-EKf)*µf
+	var Cbuy = Wfg / EV
 	fmt.Fprintln(w)
 	fmt.Fprintf(w, "feature buy:\n")
-	fmt.Fprintf(w, "<L> = %.5g, <Xtr> = %.5g, Cbuy = %.5g\n", L_r, X_tr, Cbuy)
+	fmt.Fprintf(w, "<L> = %.5g, <Wtr> = %.5g, Wfg = %.5g, Cbuy = %.5g\n", Lmr, Wmtr, Wfg, Cbuy)
 }

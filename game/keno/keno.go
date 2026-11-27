@@ -42,35 +42,38 @@ func (kp *Paytable) Scanner(grid *Grid, wins *Wins, bet float64) error {
 	return nil
 }
 
-func Print_all(sp *game.ScanPar, ev, D float64) {
+func Print_all(sp *game.ScanPar, µ, D float64) {
 	if sp.IsMain() {
-		fmt.Printf("RTP = %.8g%%\n", ev*100)
+		fmt.Printf("RTP = %.8g%%\n", µ*100)
 	}
 	if sp.IsVI() {
 		var sigma = math.Sqrt(D)
-		var vi = game.GetZ(sp.Conf) * sigma
+		var vi = game.Ztwo(sp.Conf) * sigma
 		fmt.Printf("sigma = %.6g, VI[%.4g%%] = %.6g (%s)\n", sigma, sp.Conf*100, vi, game.VIname5[game.VIclass5(sigma)])
 	}
-	if sp.IsCI() && ev < game.RTPconv {
+	if sp.IsCI() && µ < game.RTPconv {
 		var sigma = math.Sqrt(D)
-		var ci = game.CI(sp.Conf, ev, sigma)
-		var BRci = game.BankrollPlayer(sp.Conf, ev, sigma, ci)
-		fmt.Printf("CI[%.4g%%] = %d, bankroll[CI] = %.6g\n", sp.Conf*100, int(ci+0.5), BRci)
+		var Nmax = game.BRcasinoNmax(sp.Conf, µ, sigma)
+		var BR = game.BRcasinoMax(sp.Conf, µ, sigma)
+		var ci = game.CIone(sp.Conf, µ, sigma)
+		var BRci = game.BRplayer(sp.Conf, µ, sigma, ci)
+		fmt.Printf("for casino: Nmax[%.4g%%] = %d, bankroll[Nmax] = %.8g\n", sp.Conf*100, int(Nmax+0.5), BR)
+		fmt.Printf("for player: CI[%.4g%%] = 4Nmax = %d, bankroll[CI] = %.8g\n", sp.Conf*100, int(ci+0.5), BRci)
 	}
 	if sp.IsSpread() {
 		fmt.Println()
 		fmt.Printf("RTP spread for spins number with confidence %.4g%%:\n", sp.Conf*100)
 		var N = []int{1e3, 1e4, 1e5, 1e6, 1e7}
 		var sigma = math.Sqrt(D)
-		var vi = game.GetZ(sp.Conf) * sigma
-		var ci = game.CI(sp.Conf, ev, sigma)
+		var vi = game.Ztwo(sp.Conf) * sigma
+		var ci = game.CItwo(sp.Conf, µ, sigma)
 		if ci < 1e7 {
 			N = append(N, int(ci+0.5))
 			sort.Ints(N)
 		}
 		for _, n := range N {
 			var Δ = vi / math.Sqrt(float64(n))
-			fmt.Printf("%8d: %.2f%% ... %.2f%%\n", n, (ev-Δ)*100, (ev+Δ)*100)
+			fmt.Printf("%8d: %.2f%% ... %.2f%%\n", n, (µ-Δ)*100, (µ+Δ)*100)
 		}
 	}
 }
@@ -81,8 +84,8 @@ func (kp *Paytable) CalcStat(ctx context.Context, sp *game.ScanPar) (float64, fl
 		var ev, e2 float64
 		for k := 0; k <= n; k++ {
 			var pay = kp[n][k]
-			ev += game.KenoProb(n, k) * pay
-			e2 += game.KenoProb(n, k) * pay * pay
+			ev += KenoProb(n, k) * pay
+			e2 += KenoProb(n, k) * pay * pay
 		}
 		if ev > 0 {
 			var D = e2 - ev*ev

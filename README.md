@@ -139,27 +139,28 @@ Key libraries used in the project:
 
 Built-in reels scanner helps to get parsheet with math description. There is two key parameters for reels: expectation value and standard deviation. Expectation value presented as RTP (Return To Player) value in percentages, and shows payout for unlimited long series of spins. Standard deviation helps to evaluate RTP spread for limited series, point of convergence, bankroll for user for any case, bankroll for house.
 
-Let's examine the scan output values ​​using an example of `Gonzo's Quest` slot.
+Let's examine the scan output values ​​using an example of `Gonzo's Quest` slot. *See [Mathematical Model: Single-Reel Set with Recursive Free Spins](https://github.com/slotopol/server/wiki/sole-reel-recursive) on project's wiki.*
 
 ```txt
 $ slot_debug scan -g=netent/gonzosquest -r=95 --full
 selected 20 lines
-completed 100% (50722560), time spent 10.5083254s
+completed 100% (50722560), time spent 8.9849063s
 
 reels lengths [34, 37, 35, 36, 32], total reshuffles 50722560
 base: µ = 90.41822%, sigma(base) = 5.72795
 free: HRfg = 1/564.49, E[K] = 0.017715, q = 0.018035
 RTP = 90.418*(1 + 0.018035*3) = 95.310212%
 sigma = 6.41938, VI[95%] = 12.5818 (Medium-High)
-CI[95%] = 71974, bankroll[CI] = 6750.8697
+for casino: Nmax[95%] = 12673, bankroll[Nmax] = 594.33057
+for player: CI[95%] = 4Nmax = 50691, bankroll[CI] = 4754.6446
 
 RTP spread for spins number with confidence 95%:
-    1000: {55.52%...135.10%}
-   10000: {82.73%...107.89%}
-   71974: {90.62%...100.00%}
-  100000: {91.33%...99.29%}
- 1000000: {94.05%...96.57%}
-10000000: {94.91%...95.71%}
+    1000: 55.52% ... 135.10%
+   10000: 82.73% ... 107.89%
+   71974: 90.62% ... 100.00%
+  100000: 91.33% ... 99.29%
+ 1000000: 94.05% ... 96.57%
+10000000: 94.91% ... 95.71%
 
 cascade metrics:
 N[1] = 17002368, Ec1 = Kf1 = 1/2.9833
@@ -195,7 +196,7 @@ cfn rate%  rtp%
  7:     0     0
 
 feature buy:
-<L> = 10, <Xtr> = 17.397, Cbuy = 47.226
+<L> = 10, <Wtr> = 17.397, Wfg = 45.011, Cbuy = 47.226
 ```
 
 Here output means:
@@ -212,7 +213,7 @@ Here output means:
 
 * `RTP` and `sigma` - final key parameters of reels.
 
-* `VI[95%]` - volatility on one spin with confidence 95%, expression $\frac{VI}{\sqrt{N}}$ helps to get the spread for series of $N$ spins.
+* `VI[95%]` - volatility on one spin with confidence 95%, expression $\frac{VI}{\sqrt{N}}$ helps to get the spread for series of $N$ spins. (See [PAR sheet metrics](https://github.com/slotopol/server/wiki/parsheet-metrics) on wiki)
 
 * `CI[95%]` - index of convergence, the point at which variance does not cover the loss in expected value. Player will never been in profit after this point with confidence 95%. After this point house gets clean yield.
 
@@ -238,9 +239,7 @@ Here output means:
 
 * `cascades contribution` - shows the average contribution of each cascade fall to the payout.
 
-* `Cbuy` - cost of "Feature Buy" for current RTP. Shows minimum sum that player should pay to buy trigger spin that starts random free spins feature. Where `<L>` is average length of start free spins serie on trigger spin, `<Xtr>` is average payout of trigger spin.
-
-See [Mathematical Model: Sole-Reel Set (Recursive Re-Triggers)](https://github.com/slotopol/server/wiki/sole-reel-recursive) page on project's wiki.
+* `Cbuy` - cost of "Feature Buy" for current RTP. Shows minimum sum that player should pay to buy trigger spin that starts random free spins feature. Where `<L>` is average length of start free spins serie on trigger spin, `<Wtr>` is average payout of trigger spin, `Wfg` is average payout for free spins bonus, Cbuy = Wfg/RTP. (See [math description](https://github.com/slotopol/server/wiki/bonus-buy) on wiki)
 
 ## Security ensuring
 
