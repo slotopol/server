@@ -219,8 +219,8 @@ func NewStatSnap(cn, sn, rn, bn, jn int) *StatSnap {
 	return ss
 }
 
-func NewSnapFlat(sn, rn int) *StatSnap {
-	return NewStatSnap(1, sn, rn, 0, 0)
+func NewSnapFlat(sn, rn int, cost float64) *StatSnap {
+	return NewStatSnap(1, sn, rn, 0, 0).SetCost(cost)
 }
 
 func NewSnapCascade(sn, rn int, cost float64) *StatSnap {

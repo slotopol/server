@@ -10,8 +10,9 @@ import (
 )
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
-	var s = slot.NewSnapFlat(sn, 5)
 	var g = NewGame(sp.Sel)
+	var cost = g.Cost()
+	var s = slot.NewSnapFlat(sn, 5, cost)
 	var r3 = g.GetReels(sp.MRTP)[2]
 	// custom parsheet
 	var njb float64
@@ -21,7 +22,6 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		}
 	}
 	var Pjb = njb * 3 / float64(len(r3))
-	var cost = g.Cost()
 	const L = 10.0
 	var calc = func(w io.Writer) (float64, float64) {
 		var N = s.Count()

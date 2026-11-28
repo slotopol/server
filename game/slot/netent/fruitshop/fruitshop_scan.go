@@ -12,9 +12,9 @@ type StatReg struct {
 	*slot.StatSnap
 }
 
-func NewStatReg() *StatReg {
+func NewStatReg(cost float64) *StatReg {
 	return &StatReg{
-		StatSnap: slot.NewSnapFlat(sn, 5),
+		StatSnap: slot.NewSnapFlat(sn, 5, cost),
 	}
 }
 
@@ -34,9 +34,9 @@ type StatBon struct {
 	*slot.StatSnap
 }
 
-func NewStatBon() *StatBon {
+func NewStatBon(cost float64) *StatBon {
 	return &StatBon{
-		StatSnap: slot.NewSnapFlat(sn, 5),
+		StatSnap: slot.NewSnapFlat(sn, 5, cost),
 	}
 }
 
@@ -54,27 +54,23 @@ func (s *StatBon) FGC() (Cfg, Cfs, Qfs float64) {
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(1/2) free games calculations\n")
-	var sf = NewStatBon()
-	{
-		var g = NewGame()
-		g.FSR = 5 // set free spins mode
-		var calc = func(w io.Writer) (float64, float64) {
-			return slot.Parsheet_affixrecur(w, sp, sf, g.Cost())
-		}
-		slot.ScanReels(ctx, sp, sf, g, calc)
+	var gf = NewGame()
+	var sf = NewStatBon(gf.Cost())
+	gf.FSR = 5 // set free spins mode
+	var calcf = func(w io.Writer) (float64, float64) {
+		return slot.Parsheet_affixrecur(w, sp, sf, gf.Cost())
 	}
+	slot.ScanReels(ctx, sp, sf, gf, calcf)
 
 	if ctx.Err() != nil {
 		return 0, 0
 	}
 
 	fmt.Printf("\n(2/2) regular games calculations\n")
-	var sr = NewStatReg()
-	{
-		var g = NewGame()
-		var calc = func(w io.Writer) (float64, float64) {
-			return slot.Parsheet_dualreelrecur(w, sp, sr, sf, g.Cost())
-		}
-		return slot.ScanReels(ctx, sp, sr, g, calc)
+	var gr = NewGame()
+	var sr = NewStatReg(gr.Cost())
+	var calcr = func(w io.Writer) (float64, float64) {
+		return slot.Parsheet_dualreelrecur(w, sp, sr, sf, gr.Cost())
 	}
+	return slot.ScanReels(ctx, sp, sr, gr, calcr)
 }

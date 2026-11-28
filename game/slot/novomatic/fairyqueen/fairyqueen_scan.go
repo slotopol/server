@@ -122,11 +122,11 @@ func CalcStatBon(ctx context.Context, sp *slot.ScanPar, es slot.Sym) (float64, f
 			g.SetSym(x, 3, 0)
 		}
 	}
-	var s = slot.NewSnapFlat(sn, 5)
+	var cost = g.Cost()
+	var s = slot.NewSnapFlat(sn, 5, cost)
 
 	var calc = func(w io.Writer) (float64, float64) {
 		var N = s.Count()
-		var cost = g.Cost()
 		var rtpsym = s.SumPays() / cost / N
 		var HRfg, EK, _ = slot.Efs(s)
 		var q = EK
@@ -186,11 +186,11 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 
 	fmt.Printf("\n(2/2) regular reels calculations\n")
 	var g = NewGame(sp.Sel)
-	var s = slot.NewSnapFlat(sn, 5)
+	var cost = g.Cost()
+	var s = slot.NewSnapFlat(sn, 5, cost)
 
 	var calc = func(w io.Writer) (float64, float64) {
 		var N = s.Count()
-		var cost = g.Cost()
 		var rtpsym = s.SumPays() / cost / N
 		var HRfg, EK, _ = slot.Efs(s)
 		var q = EK

@@ -12,14 +12,14 @@ import (
 const EVne12 = 3 * 100
 
 func CalcStatBon(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
-	var g = NewGame(sp.Sel)
-	g.FSR = 10 // set free spins mode
-	var s = slot.NewSnapFlat(sn, 5)
+	var gf = NewGame(sp.Sel)
+	gf.FSR = 10 // set free spins mode
+	var sf = slot.NewSnapFlat(sn, 5, gf.Cost())
 
-	var calc = func(w io.Writer) (float64, float64) {
-		var N, S, _ = s.NSQ(g.Cost())
+	var calcf = func(w io.Writer) (float64, float64) {
+		var N, S, _ = sf.NSQ(gf.Cost())
 		var µ = S / N
-		var HRfg, q, _ = slot.Efs(s)
+		var HRfg, q, _ = slot.Efs(sf)
 		var sq = 1 / (1 - q)
 		var rtp = sq * µ
 		fmt.Fprintf(w, "symbols: µ = %.8g%%\n", µ*100)
@@ -28,7 +28,7 @@ func CalcStatBon(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		return rtp, math.NaN()
 	}
 
-	return slot.ScanReels(ctx, sp, s, g, calc)
+	return slot.ScanReels(ctx, sp, sf, gf, calcf)
 }
 
 func CalcStatReg(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
@@ -38,16 +38,16 @@ func CalcStatReg(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		return 0, 0
 	}
 	fmt.Printf("\n*regular reels calculations*\n")
-	var g = NewGame(sp.Sel)
-	var s = slot.NewStatSnap(1, sn, 5, ne12, 0).SetCost(g.Cost())
+	var gr = NewGame(sp.Sel)
+	var sr = slot.NewStatSnap(1, sn, 5, ne12, 0).SetCost(gr.Cost())
 
-	var calc = func(w io.Writer) (float64, float64) {
-		var N, S, _ = s.NSQ(g.Cost())
+	var calcr = func(w io.Writer) (float64, float64) {
+		var N, S, _ = sr.NSQ(gr.Cost())
 		var µ = S / N
-		var HRfg, q, _ = slot.Efs(s)
+		var HRfg, q, _ = slot.Efs(sr)
 		var sq = 1 / (1 - q)
-		var HRne12 = s.Cb(ne12) / N
-		var qne12 = HRne12 / float64(g.Sel)
+		var HRne12 = sr.Cb(ne12) / N
+		var qne12 = HRne12 / float64(gr.Sel)
 		var rtpne12 = EVne12 * qne12
 		var rtp = µ + rtpne12 + q*rtpfs
 		fmt.Fprintf(w, "symbols: µ = %.8g%%\n", µ*100)
@@ -57,5 +57,5 @@ func CalcStatReg(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		return rtp, math.NaN()
 	}
 
-	return slot.ScanReels(ctx, sp, s, g, calc)
+	return slot.ScanReels(ctx, sp, sr, gr, calcr)
 }
