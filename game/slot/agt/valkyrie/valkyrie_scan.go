@@ -16,7 +16,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	gf.FSR = 15 // set free spins mode
 	var reels = gf.GetReels(sp.MRTP)
 	var calcf = func(w io.Writer) (float64, float64) {
-		return slot.Parsheet_affixsimple(w, sp, sf, gf.Cost())
+		return slot.Parsheet_affixsimple(w, sp, sf)
 	}
 	func() {
 		var ctx2, cancel2 = context.WithCancel(ctx)
@@ -33,7 +33,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var gr = NewGame(sp.Sel)
 	var sr = slot.NewSnapFlat(sn, 5, gr.Cost())
 	var calcr = func(w io.Writer) (float64, float64) {
-		return slot.Parsheet_dualreelrecur(w, sp, sr, sf, gr.Cost())
+		return slot.Parsheet_dualreelrecur(w, sp, sr, sf)
 	}
 	return slot.ScanReels(ctx, sp, sr, gr, calcr)
 }

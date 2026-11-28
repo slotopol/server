@@ -97,6 +97,7 @@ const ( // print flags for slots
 	PF_bucket // payout distribution buckets
 	PF_sym    // symbols contribution to payouts
 	PF_cas    // cascades contribution to payouts
+	PF_buy    // feature buy
 	PF_raw    // simulator raw data
 )
 
@@ -252,6 +253,10 @@ func (sp *ScanPar) IsSym() bool {
 
 func (sp *ScanPar) IsCasc() bool {
 	return sp.PF&PF_cas != 0
+}
+
+func (sp *ScanPar) IsBuy() bool {
+	return sp.PF&PF_buy != 0
 }
 
 func (sp *ScanPar) IsRaw() bool {

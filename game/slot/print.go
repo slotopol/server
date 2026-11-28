@@ -222,7 +222,7 @@ func Print_all(w io.Writer, sp *ScanPar, s MathSimulator, µ, D float64) {
 
 // "Feature Buy" calculation for freespins.
 func Print_bonusbuy(w io.Writer, sp *ScanPar, s MathSimulator, EV, µf, EKf float64) {
-	if !(sp.IsFG() && sp.IsVI()) {
+	if !sp.IsBuy() {
 		return
 	}
 	var Cfg, Cfs, _ = s.FGC()

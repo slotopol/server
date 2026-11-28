@@ -23,7 +23,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 				fmt.Fprintf(w, "jackpot%d: count per line %g, hit rate 1/%.8g\n", idj+1, Cj, 1/HRj)
 			}
 		}
-		return slot.Parsheet_solereelrecur(w, sp, s, g.Cost(), 1)
+		return slot.Parsheet_solereelrecur(w, sp, s, 1)
 	}
 
 	return slot.ScanReels(ctx, sp, s, g, calc)

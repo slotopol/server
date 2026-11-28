@@ -53,7 +53,7 @@ func CalcStatEuro(ctx context.Context, sp *slot.ScanPar, s slot.Simulator) (floa
 	var g = NewGame(sp.Sel)
 
 	var calc = func(w io.Writer) (float64, float64) {
-		return slot.Parsheet_simple(w, sp, s, g.Cost())
+		return slot.Parsheet_simple(w, sp, s)
 	}
 
 	return slot.ScanReels(ctx, sp, s, g, calc)

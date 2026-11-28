@@ -21,7 +21,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 			var HRj = Cj * (1 + q*sq) / N
 			fmt.Fprintf(w, "jackpot: count %g, hit rate 1/%.8g\n", Cj, 1/HRj)
 		}
-		return slot.Parsheet_solereelrecur(w, sp, s, g.Cost(), 1)
+		return slot.Parsheet_solereelrecur(w, sp, s, 1)
 	}
 
 	return slot.ScanReels(ctx, sp, s, g, calc)

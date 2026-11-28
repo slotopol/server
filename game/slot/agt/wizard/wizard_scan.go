@@ -12,7 +12,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var s = slot.NewSnapFlat(sn, 5, g.Cost()).MakeSym(scat, 12)
 
 	var calc = func(w io.Writer) (float64, float64) {
-		return slot.Parsheet_solereelrecur(w, sp, s, g.Cost(), 1)
+		return slot.Parsheet_solereelrecur(w, sp, s, 1)
 	}
 
 	return slot.ScanReels(ctx, sp, s, g, calc)

@@ -87,6 +87,7 @@ func SetupParSheet(pf *pflag.FlagSet, sp *game.ScanPar, gi *game.GameInfo) (err 
 		"bucket": game.PF_bucket,
 		"sym":    game.PF_sym,
 		"cas":    game.PF_cas,
+		"buy":    game.PF_buy,
 		"raw":    game.PF_raw,
 		"full":   0xffff &^ game.PF_raw,
 	}
@@ -201,6 +202,7 @@ func init() {
 	f.Bool("bucket", false, "print payout distribution buckets")
 	f.Bool("sym", false, "print symbols contribution to payouts")
 	f.Bool("cas", false, "print cascades contribution to payouts")
+	f.Bool("buy", false, "print \"feature buy\" calculation")
 	f.Bool("raw", false, "simulator raw data")
 	f.Bool("full", false, "print full parsheet (switch on all print-flags except raw data)")
 
