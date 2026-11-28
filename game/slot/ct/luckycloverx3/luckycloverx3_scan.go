@@ -9,8 +9,8 @@ import (
 )
 
 // custom parsheet
-func Parsheet(w io.Writer, sp *slot.ScanPar, ss *slot.StatSnap, cost float64) (float64, float64) {
-	var µ, D = slot.EvD(ss, cost)
+func Parsheet(w io.Writer, sp *slot.ScanPar, ss *slot.StatSnap) (float64, float64) {
+	var µ, D = slot.EvD(ss)
 	var N = ss.Count()
 	var cbx2, cbx3 = ss.Cb(bonx2), ss.Cb(bonx3)
 	var HRx2 = cbx2 / N
@@ -29,7 +29,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var s = slot.NewStatSnap(1, sn, 5, bonx3, 0).SetCost(g.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
-		return Parsheet(w, sp, s, g.Cost())
+		return Parsheet(w, sp, s)
 	}
 
 	return slot.ScanReels(ctx, sp, s, g, calc)

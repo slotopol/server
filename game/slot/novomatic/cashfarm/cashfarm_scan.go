@@ -18,7 +18,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var s = slot.NewStatSnap(slot.FallLimit, sn, 5, farmbn, 0).SetCost(g.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
-		var N, S, _ = s.NSQ(g.Cost())
+		var N, S, _ = s.NSQ()
 		var µ = S / N
 		var D = math.NaN()
 		var cb = s.Cb(farmbn)

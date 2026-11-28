@@ -11,8 +11,7 @@ import (
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
-	var cost = g.Cost()
-	var s = slot.NewSnapFlat(sn, 5, cost)
+	var s = slot.NewSnapFlat(sn, 5, g.Cost())
 	var r3 = g.GetReels(sp.MRTP)[2]
 	// custom parsheet
 	var njb float64
@@ -25,7 +24,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	const L = 10.0
 	var calc = func(w io.Writer) (float64, float64) {
 		var N = s.Count()
-		var µ, Dsym = slot.EvD(s, cost)
+		var µ, Dsym = slot.EvD(s)
 		var HRfg = s.Cfg() / N
 		var p = Pjb
 		var mjb = (math.Pow(1+p, L) - 1) / p

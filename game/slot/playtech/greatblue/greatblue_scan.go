@@ -28,13 +28,12 @@ var combs = []struct {
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
-	var cost = g.Cost()
-	var s = slot.NewSnapFlat(sn, 5, cost)
+	var s = slot.NewSnapFlat(sn, 5, g.Cost())
 
 	// custom parsheet
 	var calc = func(w io.Writer) (float64, float64) {
 		var N = s.Count()
-		var µ, Dsym = slot.EvD(s, cost)
+		var µ, Dsym = slot.EvD(s)
 		var Pfg = float64(s.A[0].Cfg) / N
 		var q = Pfg * 15
 		var sq = 1 / (1 - q)

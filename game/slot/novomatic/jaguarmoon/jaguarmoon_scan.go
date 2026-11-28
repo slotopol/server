@@ -26,14 +26,13 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 
 	fmt.Printf("\n(2/2) regular reels calculations\n")
 	var gr = NewGame()
-	var cost = gr.Cost()
-	var sr = slot.NewSnapFlat(sn, 5, cost).MakeSym(scat, 6)
+	var sr = slot.NewSnapFlat(sn, 5, gr.Cost()).MakeSym(scat, 6)
 	// custom parsheet
 	var calcr = func(w io.Writer) (float64, float64) {
 		// bonus reels parameters
-		var µb, Dsymb = slot.EvD(sf, cost)
+		var µb, Dsymb = slot.EvD(sf)
 		// regular reels parameters
-		var µr, Dsymr = slot.EvD(sr, cost)
+		var µr, Dsymr = slot.EvD(sr)
 		var Nr = sr.Count()
 		// calculation
 		var Pfg, PLm, PLm2, PL2m2 float64

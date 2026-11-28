@@ -29,7 +29,7 @@ func CalcStatBon(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var sf = slot.NewStatSnap(1, sn, 5, cbn, 0).SetCost(gf.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
-		var N, S, _ = sf.NSQ(gf.Cost())
+		var N, S, _ = sf.NSQ()
 		var µ = S / N
 		var HRcbn = sf.Cb(cbn) / N
 		var qcbn = HRcbn / float64(gf.Sel)
@@ -58,7 +58,7 @@ func CalcStatReg(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var sr = slot.NewStatSnap(1, sn, 5, cbn, 0).SetCost(gr.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
-		var N, S, _ = sr.NSQ(gr.Cost())
+		var N, S, _ = sr.NSQ()
 		var µ = S / N
 		var HRfg, q, _ = slot.Efs(sr)
 		var sq = 1 / (1 - q)

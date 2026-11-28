@@ -236,6 +236,13 @@ func (ss *StatSnap) MakeSym(sym Sym, rn int) *StatSnap {
 	return ss
 }
 
+// Returns the cost of 1 spin (total bet). It stored at Bd[1] field
+// that should have cost of 1 spin in any scale of histogram.
+func (ss *StatSnap) Cost() float64 {
+	return ss.Bd[1]
+}
+
+// Setup histogram scale by given cost of 1 spin (total bet).
 func (ss *StatSnap) SetCost(cost float64) *StatSnap {
 	ss.Bd[1] = cost
 	ss.Bd[2] = cost * 5
@@ -294,7 +301,11 @@ func (ss *StatSnap) Count() float64 {
 
 // NSQ returns number of spins, sum of pays, sum of squares of pays by spin,
 // normalized by spin cost.
-func (ss *StatSnap) NSQ(cost float64) (N, S, Q float64) {
+func (ss *StatSnap) NSQ() (N, S, Q float64) {
+	var cost = ss.Cost()
+	if cost == 0 {
+		panic("cost is not set at StatSnap")
+	}
 	N = float64(ss.A[0].N)
 	S = ss.SumPays() / cost
 	Q = ss.Q / cost / cost

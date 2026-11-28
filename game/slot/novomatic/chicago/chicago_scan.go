@@ -11,13 +11,12 @@ import (
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
-	var cost = g.Cost()
-	var s = slot.NewSnapFlat(sn, 5, cost)
+	var s = slot.NewSnapFlat(sn, 5, g.Cost())
 
 	// custom parsheet
 	const L = 12
 	var calc = func(w io.Writer) (float64, float64) {
-		var µ, Dsym = slot.EvD(s, cost)
+		var µ, Dsym = slot.EvD(s)
 		var Pfg, q, _ = slot.Efs(s)
 		var sq = 1 / (1 - q)
 		var Em1, Em2 float64

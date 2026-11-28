@@ -64,7 +64,7 @@ func ReporterMC(ctx context.Context, snapch []chan Simulator,
 		dur = time.Since(t0)
 		var RTP, D float64
 		if RTP, D = calc(io.Discard); math.IsNaN(D) {
-			_, D = EvD(ss, g.Cost())
+			_, D = EvD(ss)
 		}
 		var VI = game.Ztwo(sp.Conf) * math.Sqrt(D)
 		N = ss.Count()
@@ -120,7 +120,7 @@ func WorkerMC(ctx context.Context, outch chan Simulator, rng *prng.Rand, tn uint
 			var tc, tp uint64
 			tc = max(sp.Total, lolim)
 			if sp.Prec > 0 {
-				var _, D = EvD(local, wgame.Cost())
+				var _, D = EvD(local)
 				var VI = game.Ztwo(sp.Conf) * math.Sqrt(D)
 				var t2 = VI / sp.Prec
 				tp = uint64(t2 * t2)

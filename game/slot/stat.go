@@ -25,11 +25,13 @@ type Simulator interface {
 }
 
 type MathSimulator interface {
+	// Cost of 1 spin (total bet).
+	Cost() float64
 	// Count returns number of processed grid reshuffles, including with no wins.
 	Count() float64
 	// NSQ returns number of spins, sum of pays, sum of squares of pays by spin,
 	// normalized by spin cost.
-	NSQ(cost float64) (N, S, Q float64)
+	NSQ() (N, S, Q float64)
 	// FGC returns counter of triggering free game series, total count of free spins,
 	// and sum of squared free spin series lengths.
 	FGC() (Cfg, Cfs, Qfs float64)
@@ -42,8 +44,8 @@ type MathSimulator interface {
 type ScanPar = game.ScanPar
 
 // Returns plain math expectation (µ = S/N) and plain dispersion (D = Q/N - µ*µ).
-func EvD(s MathSimulator, cost float64) (float64, float64) {
-	var N, S, Q = s.NSQ(cost)
+func EvD(s MathSimulator) (float64, float64) {
+	var N, S, Q = s.NSQ()
 	var µ = S / N
 	var D = Q/N - µ*µ
 	return µ, D
