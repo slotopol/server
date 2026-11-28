@@ -39,7 +39,7 @@ func CalcStatReg(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	}
 	fmt.Printf("\n*regular reels calculations*\n")
 	var g = NewGame(sp.Sel)
-	var s = slot.NewStatSnap(1, sn, 5, ne12, 0)
+	var s = slot.NewStatSnap(1, sn, 5, ne12, 0).SetCost(g.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
 		var N, S, _ = s.NSQ(g.Cost())

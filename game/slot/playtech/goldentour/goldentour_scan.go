@@ -25,7 +25,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("len = %d, E = %g\n", len(Golf), Egolfbn)
 	fmt.Printf("\n*reels calculations*\n")
 	var g = NewGame(sp.Sel)
-	var s = slot.NewStatSnap(1, sn, 5, golfbon, 0)
+	var s = slot.NewStatSnap(1, sn, 5, golfbon, 0).SetCost(g.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
 		var N, S, _ = s.NSQ(g.Cost())

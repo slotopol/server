@@ -144,7 +144,7 @@ Let's examine the scan output values ​​using an example of `Gonzo's Quest` s
 ```txt
 $ slot_debug scan -g=netent/gonzosquest -r=95 --full
 selected 20 lines
-completed 100% (50722560), time spent 8.9849063s
+completed 100% (50722560), time spent 9.2519868s
 
 reels lengths [34, 37, 35, 36, 32], total reshuffles 50722560
 base: µ = 90.41822%, sigma(base) = 5.72795
@@ -171,6 +171,15 @@ N[5] = 62208, Ec5 = 1/815.37, Kf5 = 1/4.5741
 N[6] = 12672, Ec6 = 1/4002.7, Kf6 = 1/4.9091
 N[7] = 3456, Ec7 = 1/14677, Kf7 = 1/3.6667
 Mcascade = 1.8768, ACL = 1.3153, Kfading = 1/3.9376, Ncascmax = 7
+
+payout distribution buckets:
+     interval     hit-rate  rate%  rtp%
+   0 <dead spin>: 1/1.5025,     0     0
+  1x <lower bet>: 1/4.7174,  9.42  8.98
+  5x <small win>: 1/11.651, 22.77 21.70
+ 20x <midst win>: 1/34.106, 30.83 29.38
+100x < big win >: 1/152.50, 24.50 23.35
+mega <super win>: 1/1337.9, 12.48 11.90
 
 symbols contribution to payouts:
 sym rate%  rtp% |     1     2     3     4     5
@@ -215,11 +224,26 @@ Here output means:
 
 * `VI[95%]` - volatility on one spin with confidence 95%, expression $\frac{VI}{\sqrt{N}}$ helps to get the spread for series of $N$ spins. (See [PAR sheet metrics](https://github.com/slotopol/server/wiki/parsheet-metrics) on wiki)
 
+* `Nmax[95%]` - point of maximum risk for the casino. Note: at the point of maximum casino risk, $N_{\max}$, the ratio of the player’s required bankroll to the casino’s maximum bankroll is a strict mathematical constant, equal to exactly 3:1.
+
+* `bankroll[Nmax]` - bankroll to provide coverage at the point of maximum risk for the casino.
+
 * `CI[95%]` - index of convergence, the point at which variance does not cover the loss in expected value. Player will never been in profit after this point with confidence 95%. After this point house gets clean yield.
 
 * `bankroll[CI]` - bankroll for player to get point of convergence. There is no mathematical reason for him to keep balance greater.
 
-* `RTP spread` is the table with RTP intervals for different $N$ values. High volatility increases spread, and moves far away point of convergence.
+* `payout distribution buckets` - histogram of the distribution of winnings across bet-multiplier buckets with intervals:
+
+  1) $0$ (dead spin)
+  2) $(0, 1\times]$ (lower bet)
+  3) $(1\times, 5\times]$ (small win)
+  4) $(5\times, 20\times]$ (middle win)
+  5) $(20\times, 100\times]$ (big win)
+  6) $> 100\times$ (mega / super win)
+
+  `hit-rate` parameter indicates how frequently a win occurs within this interval, `rate` column is share of payout, `rtp` column is share of RTP.
+
+* `RTP spread` is the table with RTP intervals for different $N$ values. High volatility increases spread, and moves far away point of convergence. The CI for the spread is taken for a two-sided interval, and this point requires ~42% more spins than CI for one side.
 
 * `N[1]`, `N[2]` ... - number of cascade falls #1, #2, etc in scanning pool.
 

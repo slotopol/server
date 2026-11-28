@@ -10,7 +10,7 @@ import (
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
-	var s = slot.NewStatSnap(1, sn, 5, 0, ssj3)
+	var s = slot.NewStatSnap(1, sn, 5, 0, ssj3).SetCost(g.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
 		if sp.IsJack() {

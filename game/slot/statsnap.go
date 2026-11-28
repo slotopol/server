@@ -191,11 +191,16 @@ func (sp *StatPage) Update(wins Wins) (pay float64, tf int, tb int) {
 }
 
 type StatSnap struct {
-	EC  uint64      `yaml:"EC"`
-	Q   float64     `yaml:"Q"`
-	Stf float64     `yaml:"Stf,omitempty"` // for triggered freegames spins, ∑(pay * length)
-	Stb float64     `yaml:"Stb,omitempty"` // for triggered bonus spins, ∑(pays)
-	A   []*StatPage `yaml:"A"`
+	EC  uint64  `yaml:"EC"`
+	Q   float64 `yaml:"Q"`
+	Stf float64 `yaml:"Stf,omitempty"` // for triggered freegames spins, ∑(pay * length)
+	Stb float64 `yaml:"Stb,omitempty"` // for triggered bonus spins, ∑(pays)
+	// Distribution histogram
+	Bd [6]float64 `yaml:"Bd"` // bets of distribution (0, 1x, 5x, 20x, 100x, >100x of spin cost)
+	Cd [6]uint64  `yaml:"Cd"` // counts of spins with 0, 1x, 5x, 20x, 100x, >100x pays
+	Sd [6]float64 `yaml:"Sd"` // sum of pays spins with 0, 1x, 5x, 20x, 100x, >100x pays
+	// Pages
+	A []*StatPage `yaml:"A"`
 }
 
 // StatSnap implements Simulator interface.
@@ -218,8 +223,8 @@ func NewSnapFlat(sn, rn int) *StatSnap {
 	return NewStatSnap(1, sn, rn, 0, 0)
 }
 
-func NewSnapCascade(sn, rn int) *StatSnap {
-	return NewStatSnap(FallLimit, sn, rn, 0, 0)
+func NewSnapCascade(sn, rn int, cost float64) *StatSnap {
+	return NewStatSnap(FallLimit, sn, rn, 0, 0).SetCost(cost)
 }
 
 // MakeSym reserves memory for counters and sums for given symbol by
@@ -231,25 +236,29 @@ func (ss *StatSnap) MakeSym(sym Sym, rn int) *StatSnap {
 	return ss
 }
 
+func (ss *StatSnap) SetCost(cost float64) *StatSnap {
+	ss.Bd[1] = cost
+	ss.Bd[2] = cost * 5
+	ss.Bd[3] = cost * 20
+	ss.Bd[4] = cost * 100
+	return ss
+}
+
 func (ss *StatSnap) Clone() Simulator {
-	var clone = &StatSnap{
-		EC:  ss.EC,
-		Q:   ss.Q,
-		Stf: ss.Stf,
-		Stb: ss.Stb,
-		A:   make([]*StatPage, len(ss.A)),
-	}
+	var clone = *ss
+	clone.A = make([]*StatPage, len(ss.A))
 	for cfn, sp := range ss.A {
 		clone.A[cfn] = sp.Clone()
 	}
-	return clone
+	return &clone
 }
 
 func (ss *StatSnap) Clear() {
-	ss.EC = 0
-	ss.Q = 0
-	ss.Stf = 0
-	ss.Stb = 0
+	var Bd = ss.Bd
+	var A = ss.A
+	*ss = StatSnap{}
+	ss.Bd = Bd
+	ss.A = A
 	for _, sp := range ss.A {
 		sp.Clear()
 	}
@@ -266,6 +275,10 @@ func (ss *StatSnap) Add(as Simulator) {
 	ss.Q += op.Q
 	ss.Stf += op.Stf
 	ss.Stb += op.Stb
+	for i := range 6 {
+		ss.Cd[i] += op.Cd[i]
+		ss.Sd[i] += op.Sd[i]
+	}
 	if len(ss.A) > len(op.A) {
 		panic(ErrSizeMatch)
 	}
@@ -408,48 +421,39 @@ func (ss *StatSnap) Ncascmax() int {
 
 // Simulate performs spin simulation, calculates results, update statistics.
 func (ss *StatSnap) Simulate(g SlotGame, wins *Wins, mrtp float64) {
+	var pay float64
+	var tf, tb int
 	if len(ss.A) == 1 {
 		if g.Scanner(wins) != nil {
 			ss.EC++
 			return
 		}
-		if pay, tf, tb := ss.A[0].Update(*wins); pay > 0 {
-			ss.Q += pay * pay
-			if tf > 0 {
-				ss.Stf += pay * float64(tf)
+		pay, tf, tb = ss.A[0].Update(*wins)
+	} else {
+		var gc = g.(Cascade)
+		var cfn int
+		for cfn = range FallLimit {
+			gc.UntoFall()
+			var wp = len(*wins)
+			if g.Scanner(wins) != nil {
+				ss.EC++
+				return
 			}
-			if tb > 0 {
-				ss.Stb += pay
+			var p, f, b = ss.A[cfn].Update((*wins)[wp:])
+			pay += p
+			tf += f
+			tb += b
+			gc.Strike((*wins)[wp:])
+			if len(*wins) == wp {
+				break
 			}
+			var reels = g.GetReels(mrtp)
+			gc.PushFall(reels)
 		}
-		return
-	}
-
-	var gc = g.(Cascade)
-	var err error
-	var pay float64
-	var tf, tb int
-	var cfn int
-	for cfn = range FallLimit {
-		gc.UntoFall()
-		var wp = len(*wins)
-		if err = g.Scanner(wins); err != nil {
-			break
+		if cfn >= FallLimit {
+			ss.EC++
+			return
 		}
-		var p, f, b = ss.A[cfn].Update((*wins)[wp:])
-		pay += p
-		tf += f
-		tb += b
-		gc.Strike((*wins)[wp:])
-		if len(*wins) == wp {
-			break
-		}
-		var reels = g.GetReels(mrtp)
-		gc.PushFall(reels)
-	}
-	if cfn >= FallLimit {
-		err = ErrAvalanche
-		return
 	}
 	if pay > 0 {
 		ss.Q += pay * pay
@@ -459,9 +463,24 @@ func (ss *StatSnap) Simulate(g SlotGame, wins *Wins, mrtp float64) {
 		if tb > 0 {
 			ss.Stb += pay
 		}
-	}
-	if err != nil {
-		ss.EC++
-		return
+		switch {
+		case pay <= ss.Bd[1]:
+			ss.Cd[1]++
+			ss.Sd[1] += pay
+		case pay <= ss.Bd[2]:
+			ss.Cd[2]++
+			ss.Sd[2] += pay
+		case pay <= ss.Bd[3]:
+			ss.Cd[3]++
+			ss.Sd[3] += pay
+		case pay <= ss.Bd[4]:
+			ss.Cd[4]++
+			ss.Sd[4] += pay
+		default:
+			ss.Cd[5]++
+			ss.Sd[5] += pay
+		}
+	} else {
+		ss.Cd[0]++
 	}
 }

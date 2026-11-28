@@ -11,9 +11,9 @@ type Stat struct {
 	*slot.StatSnap
 }
 
-func NewStat() *Stat {
+func NewStat(cost float64) *Stat {
 	return &Stat{
-		StatSnap: slot.NewSnapCascade(sn, 5),
+		StatSnap: slot.NewSnapCascade(sn, 5, cost),
 	}
 }
 
@@ -35,7 +35,7 @@ func (s *Stat) FGC() (Cfg, Cfs, Qfs float64) {
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame()
-	var s = NewStat()
+	var s = NewStat(g.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_solereelrecur(w, sp, s, g.Cost(), 2)

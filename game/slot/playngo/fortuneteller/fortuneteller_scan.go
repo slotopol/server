@@ -24,15 +24,15 @@ func ExpCards() {
 }
 
 func CalcStatBon(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
-	var g = NewGame(sp.Sel)
-	g.FSR = 15 // set free spins mode
-	var s = slot.NewStatSnap(1, sn, 5, cbn, 0)
+	var gf = NewGame(sp.Sel)
+	gf.FSR = 15 // set free spins mode
+	var sf = slot.NewStatSnap(1, sn, 5, cbn, 0).SetCost(gf.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
-		var N, S, _ = s.NSQ(g.Cost())
+		var N, S, _ = sf.NSQ(gf.Cost())
 		var µ = S / N
-		var HRcbn = s.Cb(cbn) / N
-		var qcbn = HRcbn / float64(g.Sel)
+		var HRcbn = sf.Cb(cbn) / N
+		var qcbn = HRcbn / float64(gf.Sel)
 		var rtpcbn = Ecards * qcbn
 		var rtp = µ + rtpcbn
 		fmt.Fprintf(w, "symbols: µ = %.8g%%\n", µ*100)
@@ -41,7 +41,7 @@ func CalcStatBon(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		return rtp, math.NaN()
 	}
 
-	return slot.ScanReels(ctx, sp, s, g, calc)
+	return slot.ScanReels(ctx, sp, sf, gf, calc)
 }
 
 func CalcStatReg(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
@@ -54,16 +54,16 @@ func CalcStatReg(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		return 0, 0
 	}
 	fmt.Printf("\n*regular games calculations*\n")
-	var g = NewGame(sp.Sel)
-	var s = slot.NewStatSnap(1, sn, 5, cbn, 0)
+	var gr = NewGame(sp.Sel)
+	var sr = slot.NewStatSnap(1, sn, 5, cbn, 0).SetCost(gr.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
-		var N, S, _ = s.NSQ(g.Cost())
+		var N, S, _ = sr.NSQ(gr.Cost())
 		var µ = S / N
-		var HRfg, q, _ = slot.Efs(s)
+		var HRfg, q, _ = slot.Efs(sr)
 		var sq = 1 / (1 - q)
-		var HRcbn = s.Cb(cbn) / N
-		var qcbn = HRcbn / float64(g.Sel)
+		var HRcbn = sr.Cb(cbn) / N
+		var qcbn = HRcbn / float64(gr.Sel)
 		var rtpcbn = Ecards * qcbn
 		var rtp = µ + rtpcbn + q*rtpfs
 		fmt.Fprintf(w, "symbols: µ = %.8g%%\n", µ*100)
@@ -73,5 +73,5 @@ func CalcStatReg(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		return rtp, math.NaN()
 	}
 
-	return slot.ScanReels(ctx, sp, s, g, calc)
+	return slot.ScanReels(ctx, sp, sr, gr, calc)
 }

@@ -112,6 +112,29 @@ func Print_casc_metrics(w io.Writer, sp *ScanPar, ss *StatSnap) {
 	fmt.Fprintf(w, "Mcascade = %.5g, ACL = %.5g, Kfading = 1/%.5g, Ncascmax = %d\n", ss.Mcascade(), ss.ACL(), ss.Kfading(), ss.Ncascmax())
 }
 
+func Print_buckets(w io.Writer, sp *ScanPar, ss *StatSnap, µ float64) {
+	if !sp.IsBucket() {
+		return
+	}
+	var N = ss.Count()
+	var Σ = ss.Sd[1] + ss.Sd[2] + ss.Sd[3] + ss.Sd[4] + ss.Sd[5]
+	var HR0 = float64(ss.Cd[0]) / N
+	var HR1, R1 = float64(ss.Cd[1]) / N, ss.Sd[1] / Σ
+	var HR2, R2 = float64(ss.Cd[2]) / N, ss.Sd[2] / Σ
+	var HR3, R3 = float64(ss.Cd[3]) / N, ss.Sd[3] / Σ
+	var HR4, R4 = float64(ss.Cd[4]) / N, ss.Sd[4] / Σ
+	var HR5, R5 = float64(ss.Cd[5]) / N, ss.Sd[5] / Σ
+	fmt.Fprintln(w)
+	fmt.Fprintf(w, "payout distribution buckets:\n")
+	fmt.Fprintf(w, "     interval     hit-rate  rate%%  rtp%%\n")
+	fmt.Fprintf(w, "   0 <dead spin>: 1/%#.5g, %s %s\n", 1/HR0, p5f(0), p5f(0))
+	fmt.Fprintf(w, "  1x <lower bet>: 1/%#.5g, %s %s\n", 1/HR1, p5f(R1*100), p5f(R1*100*µ))
+	fmt.Fprintf(w, "  5x <small win>: 1/%#.5g, %s %s\n", 1/HR2, p5f(R2*100), p5f(R2*100*µ))
+	fmt.Fprintf(w, " 20x <midst win>: 1/%#.5g, %s %s\n", 1/HR3, p5f(R3*100), p5f(R3*100*µ))
+	fmt.Fprintf(w, "100x < big win >: 1/%#.5g, %s %s\n", 1/HR4, p5f(R4*100), p5f(R4*100*µ))
+	fmt.Fprintf(w, "mega <super win>: 1/%#.5g, %s %s\n", 1/HR5, p5f(R5*100), p5f(R5*100*µ))
+}
+
 func p5f(p float64) string {
 	if p != 0 {
 		return fmt.Sprintf("%5.2f", p)
@@ -190,6 +213,7 @@ func Print_all(w io.Writer, sp *ScanPar, s MathSimulator, µ, D float64) {
 	switch snap := s.(type) {
 	case *StatSnap:
 		Print_casc_metrics(w, sp, snap)
+		Print_buckets(w, sp, snap, µ)
 		Print_symbols_contrib(w, sp, snap, µ)
 		Print_falls_contrib(w, sp, snap, µ)
 	}

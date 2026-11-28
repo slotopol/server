@@ -84,6 +84,7 @@ func SetupParSheet(pf *pflag.FlagSet, sp *game.ScanPar, gi *game.GameInfo) (err 
 		"ci":     game.PF_ci,
 		"spread": game.PF_spread,
 		"cm":     game.PF_cm,
+		"bucket": game.PF_bucket,
 		"sym":    game.PF_sym,
 		"cas":    game.PF_cas,
 		"raw":    game.PF_raw,
@@ -197,6 +198,7 @@ func init() {
 	f.Bool("ci", true, "print index of convergence")
 	f.Bool("spread", false, "print RTP spread")
 	f.Bool("cm", false, "print cascade metrics")
+	f.Bool("bucket", false, "print payout distribution buckets")
 	f.Bool("sym", false, "print symbols contribution to payouts")
 	f.Bool("cas", false, "print cascades contribution to payouts")
 	f.Bool("raw", false, "simulator raw data")

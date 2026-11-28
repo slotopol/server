@@ -13,7 +13,7 @@ const Ebb = 1 // bananas bonus expectation
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
-	var s = slot.NewStatSnap(1, sn, 5, lsb6, 0).MakeSym(scat2, 6)
+	var s = slot.NewStatSnap(1, sn, 5, lsb6, 0).MakeSym(scat2, 6).SetCost(g.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
 		var N, S, _ = s.NSQ(g.Cost())

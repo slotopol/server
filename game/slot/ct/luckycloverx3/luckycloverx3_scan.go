@@ -26,7 +26,7 @@ func Parsheet(w io.Writer, sp *slot.ScanPar, ss *slot.StatSnap, cost float64) (f
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
-	var s = slot.NewStatSnap(1, sn, 5, bonx3, 0)
+	var s = slot.NewStatSnap(1, sn, 5, bonx3, 0).SetCost(g.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
 		return Parsheet(w, sp, s, g.Cost())

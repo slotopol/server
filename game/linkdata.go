@@ -94,6 +94,7 @@ const ( // print flags for slots
 	PF_ci     // convergence index
 	PF_spread // RTP spread
 	PF_cm     // cascade metrics
+	PF_bucket // payout distribution buckets
 	PF_sym    // symbols contribution to payouts
 	PF_cas    // cascades contribution to payouts
 	PF_raw    // simulator raw data
@@ -239,6 +240,10 @@ func (sp *ScanPar) IsSpread() bool {
 
 func (sp *ScanPar) IsCM() bool {
 	return sp.PF&PF_cm != 0
+}
+
+func (sp *ScanPar) IsBucket() bool {
+	return sp.PF&PF_bucket != 0
 }
 
 func (sp *ScanPar) IsSym() bool {

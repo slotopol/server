@@ -231,6 +231,18 @@ func (ss StatSnap) MarshalYAML() (any, error) {
 		addPair("Q", 0, numNode(ss.Q))
 	}
 
+	if ss.Stf > 0 {
+		addPair("Stf", 0, numNode(ss.Stf))
+	}
+
+	if ss.Stb > 0 {
+		addPair("Stb", 0, numNode(ss.Stb))
+	}
+
+	addPair("Bd", 0, sliceNode(ss.Bd[:]))
+	addPair("Cd", 0, sliceNode(ss.Cd[:]))
+	addPair("Sd", 0, sliceNode(ss.Sd[:]))
+
 	if len(ss.A) > 0 {
 		var valNode, err = statPageSliceNode(ss.A)
 		if err != nil {
