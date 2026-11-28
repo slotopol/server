@@ -28,7 +28,7 @@ var combs = []struct {
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
-	var s = slot.NewSnapFlat(sn, 5, g.Cost())
+	var s = slot.NewSnapFlat(sn, 5).SetCost(g.Cost())
 
 	// custom parsheet
 	var calc = func(w io.Writer) (float64, float64) {

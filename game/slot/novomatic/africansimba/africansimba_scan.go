@@ -9,7 +9,7 @@ import (
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame()
-	var s = slot.NewSnapFlat(sn, 5, g.Cost())
+	var s = slot.NewSnapFlat(sn, 5).SetCost(g.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_solereelrecur(w, sp, s, 3)

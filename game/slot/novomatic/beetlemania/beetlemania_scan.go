@@ -11,7 +11,7 @@ import (
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
-	var s = slot.NewSnapFlat(sn, 5, g.Cost())
+	var s = slot.NewSnapFlat(sn, 5).SetCost(g.Cost())
 	var r3 = g.GetReels(sp.MRTP)[2]
 	// custom parsheet
 	var njb float64

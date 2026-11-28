@@ -16,9 +16,9 @@ type Stat struct {
 
 var _ slot.Simulator = (*Stat)(nil)
 
-func NewStat(x, y slot.Pos, cost float64) *Stat {
+func NewStat(x, y slot.Pos) *Stat {
 	return &Stat{
-		StatSnap: slot.NewSnapFlat(sn, 5, cost),
+		StatSnap: slot.NewSnapFlat(sn, 5),
 		x:        x, y: y,
 	}
 }
@@ -69,7 +69,8 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (rtp, D float64) {
 		var x = slot.Pos(i/3 + 1)
 		var y = slot.Pos(i%3 + 1)
 		fmt.Printf("\n(%d/16) calculations of euro at [%d,%d]\n", i+1, x, y)
-		var s = NewStat(x, y, cost)
+		var s = NewStat(x, y)
+		s.SetCost(cost)
 		var µ, D = CalcStatEuro(ctx, sp, s)
 		Σµ += µ
 		Σµ2 += µ * µ
@@ -78,7 +79,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (rtp, D float64) {
 	var µw = Σµ / 15
 	var Dw = ΣD/15 + Σµ2/15 - µw*µw
 	fmt.Printf("\n(16/16) regular games calculations\n")
-	var sr = slot.NewSnapFlat(sn, 5, cost)
+	var sr = slot.NewSnapFlat(sn, 5).SetCost(cost)
 	var µr, Dr = CalcStatEuro(ctx, sp, sr)
 	rtp = (1-Pw)*µr + Pw*µw // Pw = (rtp-µr)/(µw - µr)
 	D = (1-Pw)*Dr + Pw*Dw + Pw*(1-Pw)*(µw-µr)*(µw-µr)

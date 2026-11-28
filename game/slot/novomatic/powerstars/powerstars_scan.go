@@ -100,7 +100,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (rtp, D float64) {
 
 		fmt.Printf("\n(%d/8) calculations of star combinations [%c%c%c]\n", mask+1, wcsym(wc2), wcsym(wc3), wcsym(wc4))
 		var g = NewGame(sp.Sel)
-		var s = slot.NewSnapFlat(sn, 5, g.Cost())
+		var s = slot.NewSnapFlat(sn, 5).SetCost(g.Cost())
 		if wc2 {
 			g.PRW[1] = 1
 		}

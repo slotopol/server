@@ -12,9 +12,9 @@ type StatBon struct {
 	*slot.StatSnap
 }
 
-func NewStatBon(cost float64) *StatBon {
+func NewStatBon() *StatBon {
 	return &StatBon{
-		StatSnap: slot.NewSnapFlat(sn, 5, cost),
+		StatSnap: slot.NewSnapFlat(sn, 5),
 	}
 }
 
@@ -32,7 +32,8 @@ func (s *StatBon) FGC() (Cfg, Cfs, Qfs float64) {
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(1/2) bonus reels calculations\n")
 	var gf = NewGame(sp.Sel)
-	var sf = NewStatBon(gf.Cost())
+	var sf = NewStatBon()
+	sf.SetCost(gf.Cost())
 	gf.FSR = 10 // set free spins mode
 	var calcf = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_affixrecur(w, sp, sf)
@@ -45,7 +46,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 
 	fmt.Printf("\n(2/2) regular reels calculations\n")
 	var gr = NewGame(sp.Sel)
-	var sr = slot.NewSnapFlat(sn, 5, gr.Cost())
+	var sr = slot.NewSnapFlat(sn, 5).SetCost(gr.Cost())
 	var calcr = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_dualreelrecur(w, sp, sr, sf)
 	}

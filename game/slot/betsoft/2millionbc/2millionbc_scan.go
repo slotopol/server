@@ -32,7 +32,7 @@ func ExpDiamondLion() {
 func CalcStatBon(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var gf = NewGame(sp.Sel)
 	gf.FSR = 4 // set free spins mode
-	var sf = slot.NewSnapFlat(sn, 5, gf.Cost())
+	var sf = slot.NewSnapFlat(sn, 5).SetCost(gf.Cost())
 
 	var calcf = func(w io.Writer) (float64, float64) {
 		var N, S, _ = sf.NSQ()
