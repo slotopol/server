@@ -59,7 +59,7 @@ func NewGame() *Game {
 			Bet: 1,
 		},
 	}
-	g.SpinReels(g.GetReels(slot.InitRTP))
+	g.SpinReels(slot.WySRNG, g.GetReels(slot.InitRTP))
 	return g
 }
 
@@ -163,15 +163,19 @@ func (g *Game) ScanScattersBon(wins *slot.Wins) {
 }
 
 func (g *Game) GetReels(mrtp float64) slot.Reelx {
-	var reels, _ = ReelsMap.FindClosest(mrtp)
-	return reels
+	if g.FSR == 0 {
+		var reels, _ = ReelsMap.FindClosest(mrtp)
+		return reels
+	} else {
+		return ReelsBon
+	}
 }
 
-func (g *Game) Spin(mrtp float64) {
-	g.SpinReels(g.GetReels(mrtp))
+func (g *Game) Spin(rng *slot.Rand, mrtp float64) {
+	g.SpinReels(rng, g.GetReels(mrtp))
 }
 
-func (g *Game) Prepare() {
+func (g *Game) Prepare(rng *slot.Rand) {
 	g.UntoFall()
 }
 

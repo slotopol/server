@@ -10,29 +10,25 @@ import (
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(1/2) free games calculations\n")
-	var sb = slot.NewStatGeneric(sn, 5)
-	{
-		var g = NewGame()
-		g.FSR = 12 // set free spins mode
-		g.MW = [3]float64{2.5, 2.5, 2.5}
-		var calc = func(w io.Writer) (float64, float64) {
-			return slot.Parsheet_fgrecur(w, sp, sb, g.Cost(), 1, sb.Efs)
-		}
-		slot.ScanReelsCommon(ctx, sp, sb, g, calc)
+	var gf = NewGame()
+	var sf = slot.NewSnapFlat(sn, 5).SetCost(gf.Cost())
+	gf.FSR = 12 // set free spins mode
+	gf.MW = [3]float64{2.5, 2.5, 2.5}
+	var calcf = func(w io.Writer) (float64, float64) {
+		return slot.Parsheet_affixrecur(w, sp, sf)
 	}
+	slot.ScanReels(ctx, sp, sf, gf, calcf)
 
 	if ctx.Err() != nil {
 		return 0, 0
 	}
 
 	fmt.Printf("\n(2/2) regular games calculations\n")
-	var sr = slot.NewStatGeneric(sn, 5)
-	{
-		var g = NewGame()
-		g.MW = [3]float64{1, 1, 1}
-		var calc = func(w io.Writer) (float64, float64) {
-			return slot.Parsheet_fgretrig_split_series(w, sp, sr, sb, g.Cost(), 1, ScatFreespinReg[:], scat)
-		}
-		return slot.ScanReelsCommon(ctx, sp, sr, g, calc)
+	var gr = NewGame()
+	var sr = slot.NewSnapFlat(sn, 5).SetCost(gr.Cost())
+	gr.MW = [3]float64{1, 1, 1}
+	var calcr = func(w io.Writer) (float64, float64) {
+		return slot.Parsheet_dualreelrecur(w, sp, sr, sf)
 	}
+	return slot.ScanReels(ctx, sp, sr, gr, calcr)
 }

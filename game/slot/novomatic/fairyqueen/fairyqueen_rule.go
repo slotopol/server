@@ -3,8 +3,6 @@ package fairyqueen
 // See: https://www.slotsmate.com/software/novomatic/fairy-queen
 
 import (
-	"math/rand/v2"
-
 	"github.com/slotopol/server/game/slot"
 )
 
@@ -79,7 +77,7 @@ func NewGame(sel int) *Game {
 			Bet: 1,
 		},
 	}
-	g.SpinReels(g.GetReels(slot.InitRTP))
+	g.SpinReels(slot.WySRNG, g.GetReels(slot.InitRTP))
 	return g
 }
 
@@ -102,6 +100,9 @@ func (g *Game) ScanLined(wins *slot.Wins) {
 		var x slot.Pos
 		for x = 1; x <= 5; x++ {
 			var sx = g.LX(x, line)
+			if sx == 0 {
+				break
+			}
 			if sx == wild {
 				if syml == 0 {
 					numw = x
@@ -159,11 +160,15 @@ func (g *Game) ScanScatters(wins *slot.Wins) {
 }
 
 func (g *Game) GetReels(mrtp float64) slot.Reelx {
-	var reels, _ = ReelsMap.FindClosest(mrtp)
-	return reels
+	if g.FSR == 0 {
+		var reels, _ = ReelsMap.FindClosest(mrtp)
+		return reels
+	} else {
+		return ReelsBon
+	}
 }
 
-func (g *Game) SpinBon() {
+func (g *Game) SpinBon(rng *slot.Rand) {
 	var num = ReelNumBon[g.ES]
 	var x slot.Pos
 	for x = 1; x <= num; x++ {
@@ -176,22 +181,22 @@ func (g *Game) SpinBon() {
 	}
 	for x = num + 1; x <= 5; x++ {
 		var reel = ReelsBon.Reel(x)
-		var hit = rand.N(len(reel))
+		var hit = rng.N(len(reel) - 2)
 		g.SetCol(x, reel, hit)
 	}
 }
 
-func (g *Game) Spin(mrtp float64) {
+func (g *Game) Spin(rng *slot.Rand, mrtp float64) {
 	if g.FSR == 0 {
-		g.SpinReels(g.GetReels(mrtp))
+		g.SpinReels(rng, g.GetReels(mrtp))
 	} else {
-		g.SpinBon()
+		g.SpinBon(rng)
 	}
 }
 
-func (g *Game) Prepare() {
+func (g *Game) Prepare(rng *slot.Rand) {
 	if g.FSR > 0 { // setup expanding symbol
-		g.ES = ReelExpSym[rand.N(len(ReelExpSym))]
+		g.ES = ReelExpSym[rng.N(len(ReelExpSym))]
 	} else {
 		g.ES = 0
 	}

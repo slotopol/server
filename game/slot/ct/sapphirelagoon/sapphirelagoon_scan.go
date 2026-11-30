@@ -9,12 +9,11 @@ import (
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
-	var s = slot.NewStatGeneric(sn, 5)
-	s.SymDim(scat, 15)
+	var s = slot.NewSnapFlat(sn, 5).MakeSym(scat, 15).SetCost(g.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
-		return slot.Parsheet_fgrecur(w, sp, s, g.Cost(), 2, s.Efs)
+		return slot.Parsheet_solereelrecur(w, sp, s, 2)
 	}
 
-	return slot.ScanReelsCommon(ctx, sp, s, g, calc)
+	return slot.ScanReels(ctx, sp, s, g, calc)
 }

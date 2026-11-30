@@ -94,13 +94,13 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (rtp, D float64) {
 	var p2, p3, p4 = wc, wc, wc
 
 	var mu, d [8]float64
-	var sr *slot.StatGeneric
+	var sr slot.Simulator
 	for mask := range mu {
 		var wc2, wc3, wc4 = mask&4 > 0, mask&2 > 0, mask&1 > 0
 
 		fmt.Printf("\n(%d/8) calculations of star combinations [%c%c%c]\n", mask+1, wcsym(wc2), wcsym(wc3), wcsym(wc4))
-		var s = slot.NewStatGeneric(sn, 5)
 		var g = NewGame(sp.Sel)
+		var s = slot.NewSnapFlat(sn, 5).SetCost(g.Cost())
 		if wc2 {
 			g.PRW[1] = 1
 		}
@@ -111,14 +111,14 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (rtp, D float64) {
 			g.PRW[3] = 1
 		}
 		var calc = func(w io.Writer) (float64, float64) {
-			var µ, D = s.EvD(g.Cost())
+			var µ, D = slot.EvD(s)
 			if sp.IsFG() {
 				fmt.Fprintf(w, "RTP[%c%c%c] = %.8g%%\n", wcsym(wc2), wcsym(wc3), wcsym(wc4), µ*100)
 				slot.Print_all(w, sp, s, µ, D)
 			}
 			return µ, D
 		}
-		mu[mask], d[mask] = slot.ScanReelsCommon(ctx, sp, s, g, calc)
+		mu[mask], d[mask] = slot.ScanReels(ctx, sp, s, g, calc)
 		if mask == 0 {
 			sr = s
 			// break

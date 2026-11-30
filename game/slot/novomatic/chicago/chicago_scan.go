@@ -11,16 +11,14 @@ import (
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
-	var s = slot.NewStatGeneric(sn, 5)
+	var s = slot.NewSnapFlat(sn, 5).SetCost(g.Cost())
 
 	// custom parsheet
 	const L = 12
-	var cost = g.Cost()
 	var calc = func(w io.Writer) (float64, float64) {
-		var µ, Dsym = s.EvD(cost)
-		var q = s.FSQ()
+		var µ, Dsym = slot.EvD(s)
+		var Pfg, q, _ = slot.Efs(s)
 		var sq = 1 / (1 - q)
-		var Pfg = s.FGQ()
 		var Em1, Em2 float64
 		for _, m := range MultChoose {
 			Em1 += m
@@ -41,5 +39,5 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		return rtp, D
 	}
 
-	return slot.ScanReelsCommon(ctx, sp, s, g, calc)
+	return slot.ScanReels(ctx, sp, s, g, calc)
 }

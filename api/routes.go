@@ -9,12 +9,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
-	"xorm.io/xorm"
 
 	cfg "github.com/slotopol/server/config"
+	"github.com/slotopol/server/core"
 )
-
-type Session = xorm.Session
 
 // "Server" field for HTTP headers.
 var serverhdr = fmt.Sprintf("slotopol/%s (%s; %s)", cfg.BuildVers, runtime.GOOS, runtime.GOARCH)
@@ -94,7 +92,7 @@ func (err ajaxerr) Unwrap() error {
 func RetErr(c *gin.Context, status, code int, err error) {
 	var uid uint64
 	if uv, ok := c.Get(userKey); ok {
-		uid = uv.(*User).UID
+		uid = uv.(*core.User).UID
 	}
 	Negotiate(c, status, ajaxerr{
 		What: jerr{err},
@@ -108,8 +106,10 @@ func Ret400(c *gin.Context, code int, err error) {
 }
 
 func Ret401(c *gin.Context, code int, err error) {
-	c.Writer.Header().Add("WWW-Authenticate", realmBasic)
 	c.Writer.Header().Add("WWW-Authenticate", realmBearer)
+	if Cfg.UseBasic {
+		c.Writer.Header().Add("WWW-Authenticate", realmBasic)
+	}
 	RetErr(c, http.StatusUnauthorized, code, err)
 }
 
@@ -125,12 +125,21 @@ func Ret500(c *gin.Context, code int, err error) {
 	RetErr(c, http.StatusInternalServerError, code, err)
 }
 
+func Handle404(c *gin.Context) {
+	Ret404(c, AEC_nourl, Err404)
+}
+
+func Handle405(c *gin.Context) {
+	RetErr(c, http.StatusMethodNotAllowed, AEC_nomethod, Err405)
+}
+
 func SetupRouter(r *gin.Engine) {
 	r.NoRoute(Handle404)
 	r.NoMethod(Handle405)
 	//r.Use(gzip.Gzip(gzip.DefaultCompression))
 
 	r.Any("/ping", ApiPing)
+	r.Any("/authping", Auth(true), ApiPing)
 	r.GET("/servinfo", ApiServInfo)
 	r.GET("/memusage", ApiMemUsage)
 	r.GET("/diskusage", ApiDiskUsage)
@@ -140,15 +149,17 @@ func SetupRouter(r *gin.Engine) {
 	r.GET("/sendcode", ApiSendCode)
 	r.GET("/activate", Auth(false), ApiActivate)
 	r.POST("/signup", Auth(false), ApiSignup)
-	r.POST("/signin", ApiSignin)
-	r.Any("/refresh", Auth(true), ApiRefresh)
+	r.POST("/signin", AuthHints(), ApiSignin)
+	r.POST("/token", AuthHints(), ApiToken)
+	r.POST("/signout", Auth(true), ApiSignout)
+	r.POST("/sessions", Auth(true), ApiSessions)
 
 	var ra = r.Group("/", Auth(true))
 
 	// common game group
-	r.GET("/game/algs", ApiGameAlgs)
-	r.GET("/game/list", ApiGameList)
 	var rg = ra.Group("/game")
+	rg.GET("/algs", ApiGameAlgs)
+	rg.GET("/list", ApiGameList)
 	rg.POST("/new", ApiGameNew)
 	rg.POST("/join", ApiGameJoin)
 	rg.POST("/info", ApiGameInfo)
@@ -190,6 +201,7 @@ func SetupRouter(r *gin.Engine) {
 	ru.POST("/is", ApiUserIs)
 	ru.POST("/rename", ApiUserRename)
 	ru.POST("/secret", ApiUserSecret)
+	ru.POST("/vtime", ApiUserVtime)
 	ru.POST("/delete", ApiUserDelete)
 
 	// club group

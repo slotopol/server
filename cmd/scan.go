@@ -4,12 +4,13 @@ import (
 	"fmt"
 	"runtime"
 
-	cfg "github.com/slotopol/server/config"
-	"github.com/slotopol/server/game"
-	"github.com/slotopol/server/util"
-
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+
+	cfg "github.com/slotopol/server/config"
+	"github.com/slotopol/server/core"
+	"github.com/slotopol/server/game"
+	"github.com/slotopol/server/util"
 )
 
 const scanShort = "Slots games reels scanning by brute force or by Monte Carlo"
@@ -32,6 +33,10 @@ func SetupParSheet(pf *pflag.FlagSet, sp *game.ScanPar, gi *game.GameInfo) (err 
 		tn = runtime.GOMAXPROCS(0)
 	}
 	sp.TN = tn
+
+	if sp.Seed, err = pf.GetUint64("seed"); err != nil {
+		return
+	}
 
 	if sp.MRTP, err = pf.GetFloat64("rtp"); err != nil {
 		return
@@ -79,8 +84,10 @@ func SetupParSheet(pf *pflag.FlagSet, sp *game.ScanPar, gi *game.GameInfo) (err 
 		"ci":     game.PF_ci,
 		"spread": game.PF_spread,
 		"cm":     game.PF_cm,
+		"bucket": game.PF_bucket,
 		"sym":    game.PF_sym,
 		"cas":    game.PF_cas,
+		"buy":    game.PF_buy,
 		"raw":    game.PF_raw,
 		"full":   0xffff &^ game.PF_raw,
 	}
@@ -104,7 +111,7 @@ var scanCmd = &cobra.Command{
 	Example: fmt.Sprintf(scanExmp, cfg.AppName),
 	Run: func(cmd *cobra.Command, args []string) {
 		var err error
-		var exitctx = Startup()
+		var exitctx = core.Startup()
 		var pf = cmd.Flags()
 
 		// Load yaml-files
@@ -114,16 +121,16 @@ var scanCmd = &cobra.Command{
 			return
 		}
 		if !noembed {
-			if _, err = LoadInternalYaml(exitctx); err != nil {
+			if _, err = core.LoadInternalYaml(exitctx); err != nil {
 				cfg.Fatalf("can not load internal yaml files: %s", err.Error())
 				return
 			}
 		}
-		if err = LoadExternalYaml(exitctx); err != nil {
+		if err = core.LoadExternalYaml(exitctx); err != nil {
 			cfg.Fatalf("can not load external yaml files: %s", err.Error())
 			return
 		}
-		UpdateAlgList()
+		core.UpdateAlgList()
 
 		var alias string
 		if alias, err = pf.GetString("game"); err != nil {
@@ -178,11 +185,12 @@ func init() {
 	f.StringP("game", "g", "", "identifier of game to scan")
 	// ParSheet
 	f.Int("mt", 0, "multithreaded scanning threads number")
+	f.Uint64("seed", 123456789, "initial seed for Xoshiro256++ random numners generator")
 	f.Float64P("rtp", "r", cfg.DefMRTP, "master RTP of game")
 	f.IntP("sel", "l", 0, "number of selected bet lines, 0 for all")
 	f.Float64("conf", 95, "confidence probability, in percents")
 	f.Uint64P("total", "n", 10, "Monte Carlo method iterations number, in millions")
-	f.Float64P("prec", "p", 0.1, "precision of result for Monte Carlo method, in percents")
+	f.Float64P("prec", "p", 0, "precision of result for Monte Carlo method, in percents")
 	// print flags
 	f.Bool("main", true, "print RTP, sigma and other main information")
 	f.Bool("jack", true, "print info about progressive jackpots")
@@ -191,8 +199,10 @@ func init() {
 	f.Bool("ci", true, "print index of convergence")
 	f.Bool("spread", false, "print RTP spread")
 	f.Bool("cm", false, "print cascade metrics")
+	f.Bool("bucket", false, "print payout distribution buckets")
 	f.Bool("sym", false, "print symbols contribution to payouts")
 	f.Bool("cas", false, "print cascades contribution to payouts")
+	f.Bool("buy", false, "print \"feature buy\" calculation")
 	f.Bool("raw", false, "simulator raw data")
 	f.Bool("full", false, "print full parsheet (switch on all print-flags except raw data)")
 

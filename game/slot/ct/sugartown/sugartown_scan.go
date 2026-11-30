@@ -9,11 +9,11 @@ import (
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame()
-	var s = slot.NewStatCascade(sn, 15)
+	var s = slot.NewSnapCascade(sn, 15).SetCost(g.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
-		return slot.Parsheet_simple(w, sp, s, g.Cost())
+		return slot.Parsheet_simple(w, sp, s)
 	}
 
-	return slot.ScanReelsCommon(ctx, sp, s, g, calc)
+	return slot.ScanReels(ctx, sp, s, g, calc)
 }

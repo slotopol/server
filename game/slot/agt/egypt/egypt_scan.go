@@ -21,10 +21,10 @@ const Em = 42. / 27.
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
-	var s = slot.NewStatGeneric(sn, 5)
+	var s = slot.NewSnapFlat(sn, 5).SetCost(g.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
-		var µ, Dsym = s.EvD(g.Cost())
+		var µ, Dsym = slot.EvD(s)
 		var rtp = Em * µ
 		var D = Em * Em * Dsym
 		if sp.IsMain() {
@@ -35,5 +35,5 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		return rtp, D
 	}
 
-	return slot.ScanReelsCommon(ctx, sp, s, g, calc)
+	return slot.ScanReels(ctx, sp, s, g, calc)
 }

@@ -3,8 +3,8 @@
 # It produces static C-libraries linkage.
 
 wd=$(realpath -s "$(dirname "$0")/..")
-mkdir -p "$GOPATH/bin/config" "$GOPATH/bin/sqlite"
-cp -ruv "$wd/appdata/"* "$GOPATH/bin/config"
+mkdir -p "$GOPATH/bin/appdata"
+cp -ruv "$wd/appdata/"* "$GOPATH/bin/appdata"
 
 if [[ -z "${BUILDVERS:-}" ]]; then
   BUILDVERS=$(git describe --tags --always)
@@ -26,10 +26,10 @@ else
   appext=""
 fi
 go env -w CGO_ENABLED=1
-go build -o "${GOPATH}/bin/slot_${goos}_${goarch}_megajack${appext}" -v\
- -tags="jsoniter prod megajack"\
- -buildvcs=false\
- -trimpath -ldflags="-w -s -linkmode external -extldflags -static\
- -X 'github.com/slotopol/server/config.BuildVers=$BUILDVERS'\
- -X 'github.com/slotopol/server/config.BuildTime=$BUILDTIME'"\
- $wd
+go build -o "${GOPATH}/bin/slot_${goos}_${goarch}_megajack${appext}" -v \
+  -tags="jsoniter prod megajack" \
+  -buildvcs=false \
+  -trimpath -ldflags="-w -s -linkmode external -extldflags -static \
+  -X 'github.com/slotopol/server/config.BuildVers=$BUILDVERS' \
+  -X 'github.com/slotopol/server/config.BuildTime=$BUILDTIME'" \
+  $wd

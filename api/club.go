@@ -2,13 +2,17 @@ package api
 
 import (
 	"encoding/xml"
+	"time"
 
 	"github.com/gin-gonic/gin"
-	cfg "github.com/slotopol/server/config"
+	"xorm.io/xorm"
+
+	"github.com/slotopol/server/core"
+	"github.com/slotopol/server/util"
 )
 
 const (
-	sqlclub = "UPDATE club SET `bank`=`bank`+?, `fund`=`fund`+?, `lock`=`lock`+?, `utime`=CURRENT_TIMESTAMP WHERE `cid`=?"
+	sqlclub = "UPDATE club SET bank=bank+?, fund=fund+?, depos=depos+?, utime=CURRENT_TIMESTAMP WHERE cid=?"
 )
 
 func ApiClubList(c *gin.Context) {
@@ -22,8 +26,8 @@ func ApiClubList(c *gin.Context) {
 		List    []item   `json:"list" yaml:"list" xml:"list>club" form:"list"`
 	}
 
-	ret.List = make([]item, 0, Clubs.Len())
-	for cid, club := range Clubs.Items() {
+	ret.List = make([]item, 0, core.Clubs.Len())
+	for cid, club := range core.Clubs.Items() {
 		ret.List = append(ret.List, item{CID: cid, Name: club.Name()})
 	}
 
@@ -57,13 +61,13 @@ func ApiClubIs(c *gin.Context) {
 	for i, ai := range arg.List {
 		var ri item
 		if ai.CID != 0 {
-			var club *Club
-			if club, ok = Clubs.Get(ai.CID); ok {
+			var club *core.Club
+			if club, ok = core.Clubs.Get(ai.CID); ok {
 				ri.CID = club.CID()
 				ri.Name = club.Name()
 			}
 		} else {
-			for _, club := range Clubs.Items() {
+			for _, club := range core.Clubs.Items() {
 				if name := club.Name(); name == ai.Name {
 					ri.CID = club.CID()
 					ri.Name = name
@@ -86,8 +90,8 @@ func ApiClubInfo(c *gin.Context) {
 		CID     uint64   `json:"cid" yaml:"cid" xml:"cid,attr" form:"cid" binding:"required"`
 	}
 	var ret struct {
-		XMLName  xml.Name `json:"-" yaml:"-" xml:"ret"`
-		ClubData `yaml:",inline"`
+		XMLName       xml.Name `json:"-" yaml:"-" xml:"ret"`
+		core.ClubData `yaml:",inline"`
 	}
 
 	if err = c.ShouldBind(&arg); err != nil {
@@ -95,14 +99,14 @@ func ApiClubInfo(c *gin.Context) {
 		return
 	}
 
-	var club *Club
-	if club, ok = Clubs.Get(arg.CID); !ok {
+	var club *core.Club
+	if club, ok = core.Clubs.Get(arg.CID); !ok {
 		Ret500(c, AEC_club_info_noclub, ErrNoClub)
 		return
 	}
 
-	var _, al = MustAdmin(c, arg.CID)
-	if al&ALmaster == 0 {
+	var _, al = core.MustAdmin(c, arg.CID)
+	if al&core.ALmaster == 0 {
 		Ret403(c, AEC_club_info_noaccess, ErrNoAccess)
 		return
 	}
@@ -130,8 +134,8 @@ func ApiClubJpfund(c *gin.Context) {
 		return
 	}
 
-	var club *Club
-	if club, ok = Clubs.Get(arg.CID); !ok {
+	var club *core.Club
+	if club, ok = core.Clubs.Get(arg.CID); !ok {
 		Ret500(c, AEC_club_jpfund_noclub, ErrNoClub)
 		return
 	}
@@ -156,29 +160,34 @@ func ApiClubRename(c *gin.Context) {
 		return
 	}
 
-	var club *Club
-	if club, ok = Clubs.Get(arg.CID); !ok {
+	var club *core.Club
+	if club, ok = core.Clubs.Get(arg.CID); !ok {
 		Ret500(c, AEC_club_rename_noclub, ErrNoClub)
 		return
 	}
 
-	var _, al = MustAdmin(c, arg.CID)
-	if al&ALmaster == 0 {
+	var _, al = core.MustAdmin(c, arg.CID)
+	if al&core.ALmaster == 0 {
 		Ret403(c, AEC_club_rename_noaccess, ErrNoAccess)
 		return
 	}
 
-	if _, err = cfg.XormStorage.ID(club.CID()).Cols("name").Update(&ClubData{Name: arg.Name}); err != nil {
+	var now = time.Now()
+	var u = map[string]interface{}{
+		"name":  arg.Name,
+		"utime": now,
+	}
+	if _, err = core.XormStorage.Table("club").Where("cid=?", club.CID()).Update(u); err != nil {
 		Ret500(c, AEC_club_rename_update, err)
 		return
 	}
 
-	club.SetName(arg.Name)
+	club.SetName(arg.Name, now)
 
 	Ret204(c)
 }
 
-// Adding or withdrawing coins from club bank, fund and lock balances.
+// Adding or withdrawing coins from club bank, fund and depos balances.
 func ApiClubCashin(c *gin.Context) {
 	var err error
 	var ok bool
@@ -187,41 +196,41 @@ func ApiClubCashin(c *gin.Context) {
 		CID     uint64   `json:"cid" yaml:"cid" xml:"cid,attr" form:"cid" binding:"required"`
 		BankSum float64  `json:"banksum" yaml:"banksum" xml:"banksum" form:"banksum"`
 		FundSum float64  `json:"fundsum" yaml:"fundsum" xml:"fundsum" form:"fundsum"`
-		LockSum float64  `json:"locksum" yaml:"locksum" xml:"locksum" form:"locksum"`
+		DepoSum float64  `json:"deposum" yaml:"deposum" xml:"deposum" form:"deposum"`
 	}
 	var ret struct {
 		XMLName xml.Name `json:"-" yaml:"-" xml:"ret"`
 		BID     uint64   `json:"bid" yaml:"bid" xml:"bid,attr"`
 		Bank    float64  `json:"bank" yaml:"bank" xml:"bank"`
 		Fund    float64  `json:"fund" yaml:"fund" xml:"fund"`
-		Lock    float64  `json:"lock" yaml:"lock" xml:"lock"`
+		Depos   float64  `json:"depos" yaml:"depos" xml:"depos"`
 	}
 
 	if err = c.ShouldBind(&arg); err != nil {
 		Ret400(c, AEC_club_cashin_nobind, err)
 		return
 	}
-	if arg.BankSum == 0 && arg.FundSum == 0 && arg.LockSum == 0 {
+	if arg.BankSum == 0 && arg.FundSum == 0 && arg.DepoSum == 0 {
 		Ret400(c, AEC_club_cashin_nosum, ErrNoAddSum)
 		return
 	}
 
-	var club *Club
-	if club, ok = Clubs.Get(arg.CID); !ok {
+	var club *core.Club
+	if club, ok = core.Clubs.Get(arg.CID); !ok {
 		Ret500(c, AEC_club_cashin_noclub, ErrNoClub)
 		return
 	}
 
-	var _, al = MustAdmin(c, arg.CID)
-	if al&ALmaster == 0 {
+	var _, al = core.MustAdmin(c, arg.CID)
+	if al&core.ALmaster == 0 {
 		Ret403(c, AEC_club_cashin_noaccess, ErrNoAccess)
 		return
 	}
 
-	var bank, fund, lock = club.GetCash()
+	var bank, fund, depos = club.GetCash()
 	bank += arg.BankSum
 	fund += arg.FundSum
-	lock += arg.LockSum
+	depos += arg.DepoSum
 
 	if bank < 0 {
 		Ret403(c, AEC_club_cashin_bankout, ErrBankOut)
@@ -231,21 +240,21 @@ func ApiClubCashin(c *gin.Context) {
 		Ret403(c, AEC_club_cashin_fundout, ErrFundOut)
 		return
 	}
-	if lock < 0 {
-		Ret403(c, AEC_club_cashin_lockout, ErrLockOut)
+	if depos < 0 {
+		Ret403(c, AEC_club_cashin_deposout, ErrDeposOut)
 		return
 	}
 
-	var rec = Banklog{
+	var rec = core.Banklog{
 		Bank:    bank,
 		Fund:    fund,
-		Lock:    lock,
+		Depos:   depos,
 		BankSum: arg.BankSum,
 		FundSum: arg.FundSum,
-		LockSum: arg.LockSum,
+		DepoSum: arg.DepoSum,
 	}
-	if err = SafeTransaction(cfg.XormStorage, func(session *Session) (err error) {
-		if _, err = session.Exec(sqlclub, arg.BankSum, arg.FundSum, arg.LockSum, club.CID()); err != nil {
+	if err = util.SafeTransaction(core.XormStorage, func(session *xorm.Session) (err error) {
+		if _, err = session.Exec(sqlclub, arg.BankSum, arg.FundSum, arg.DepoSum, club.CID()); err != nil {
 			Ret500(c, AEC_club_cashin_sqlbank, err)
 			return
 		}
@@ -259,12 +268,12 @@ func ApiClubCashin(c *gin.Context) {
 	}
 
 	// make changes to memory data
-	club.AddCash(arg.BankSum, arg.FundSum, arg.LockSum)
+	club.AddCash(arg.BankSum, arg.FundSum, arg.DepoSum)
 
-	ret.BID = rec.ID
+	ret.BID = rec.BID
 	ret.Bank = bank
 	ret.Fund = fund
-	ret.Lock = lock
+	ret.Depos = depos
 
 	RetOk(c, ret)
 }

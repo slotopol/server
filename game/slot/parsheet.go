@@ -4,188 +4,11 @@ import (
 	"fmt"
 	"io"
 	"math"
-	"sort"
-
-	"github.com/slotopol/server/game"
-	"github.com/slotopol/server/util"
-	"gopkg.in/yaml.v3"
 )
 
-func Print_vi(w io.Writer, sp *ScanPar, D float64) {
-	if !sp.IsVI() {
-		return
-	}
-	var sigma = math.Sqrt(D)
-	var vi = game.GetZ(sp.Conf) * sigma
-	fmt.Fprintf(w, "sigma = %.6g, VI[%.4g%%] = %.6g (%s)\n", sigma, sp.Conf*100, vi, game.VIname5[game.VIclass5(sigma)])
-}
-
-func Print_ci(w io.Writer, sp *ScanPar, rtp, D float64) {
-	if !sp.IsCI() {
-		return
-	}
-	if rtp > game.RTPconv {
-		return
-	}
-	var sigma = math.Sqrt(D)
-	var ci = game.CI(sp.Conf, rtp, sigma)
-	var BRci = game.BankrollPlayer(sp.Conf, rtp, sigma, ci)
-	fmt.Fprintf(w, "CI[%.4g%%] = %d, bankroll[CI] = %.6g\n", sp.Conf*100, int(ci+0.5), BRci)
-}
-
-func Print_spread(w io.Writer, sp *ScanPar, rtp, D float64) {
-	if !sp.IsSpread() {
-		return
-	}
-	fmt.Fprintln(w)
-	fmt.Fprintf(w, "RTP spread for spins number with confidence %.4g%%:\n", sp.Conf*100)
-	var N = []int{1e3, 1e4, 1e5, 1e6, 1e7}
-	var sigma = math.Sqrt(D)
-	var vi = game.GetZ(sp.Conf) * sigma
-	var ci = game.CI(sp.Conf, rtp, sigma)
-	if ci < 1e7 {
-		N = append(N, int(ci+0.5))
-		sort.Ints(N)
-	}
-	for _, n := range N {
-		var Δ = vi / math.Sqrt(float64(n))
-		fmt.Fprintf(w, "%8d: %.2f%% ... %.2f%%\n", n, (rtp-Δ)*100, (rtp+Δ)*100)
-	}
-}
-
-func p5f(p float64) string {
-	if p != 0 {
-		return fmt.Sprintf("%5.2f", p)
-	} else {
-		return "    0"
-	}
-}
-
-func Print_symbols_generic(w io.Writer, sp *ScanPar, s *StatGeneric, rtp float64) {
-	if !sp.IsSym() {
-		return
-	}
-	fmt.Fprintln(w)
-	fmt.Fprintf(w, "symbols contribution to payouts:\n")
-	fmt.Fprintf(w, "sym rate%%  rtp%% |")
-	for x := range s.S[0] {
-		fmt.Fprintf(w, " %5d", x+1)
-	}
-	fmt.Fprintf(w, "\n")
-	var sum = s.SumPays()
-	for sym, pays := range s.S {
-		var cs = s.SymPays(Sym(sym+1)) / sum
-		fmt.Fprintf(w, "%2d: %s %s |", sym+1, p5f(cs*100), p5f(rtp*cs*100))
-		for x := range pays {
-			var cx = pays[x].Load() / sum
-			fmt.Fprintf(w, " %s", p5f(cx*100))
-		}
-		fmt.Fprintf(w, "\n")
-	}
-}
-
-func Print_symbols_cascade(w io.Writer, sp *ScanPar, s *StatCascade, rtp float64) {
-	if !sp.IsSym() {
-		return
-	}
-	fmt.Fprintln(w)
-	fmt.Fprintf(w, "symbols contribution to payouts:\n")
-	fmt.Fprintf(w, "sym rate%%  rtp%% |")
-	for x := range s.Casc[0].S[0] {
-		fmt.Fprintf(w, " %5d", x+1)
-	}
-	fmt.Fprintf(w, "\n")
-	var sum = s.SumPays()
-	for sym, pays := range s.Casc[0].S {
-		var cs = s.SymPays(Sym(sym+1)) / sum
-		fmt.Fprintf(w, "%2d: %s %s |", sym+1, p5f(cs*100), p5f(rtp*cs*100))
-		for x := range pays {
-			var cx float64
-			for cfn := range s.Casc {
-				cx += s.Casc[cfn].S[sym][x].Load()
-			}
-			cx /= sum
-			fmt.Fprintf(w, " %s", p5f(cx*100))
-		}
-		fmt.Fprintf(w, "\n")
-	}
-}
-
-func Print_contribution_falls(w io.Writer, sp *ScanPar, s *StatCascade, rtp float64) {
-	if !sp.IsCasc() {
-		return
-	}
-	fmt.Fprintln(w)
-	fmt.Fprintf(w, "cascades contribution to payouts:\n")
-	fmt.Fprintf(w, "cfn rate%%  rtp%%\n")
-	var sum = s.SumPays()
-	for cfn := range s.Casc {
-		var c = s.Casc[cfn].SumPays() / sum
-		fmt.Fprintf(w, "%2d: %s %s\n", cfn, p5f(c*100), p5f(rtp*c*100))
-		if c == 0 {
-			break
-		}
-	}
-}
-
-func Print_raw(w io.Writer, sp *ScanPar, s Simulator) {
-	if !sp.IsRaw() {
-		return
-	}
-	fmt.Fprintln(w)
-	fmt.Fprintf(w, "simulator raw data:\n")
-	var b, err = yaml.Marshal(s)
-	if err != nil {
-		fmt.Fprintln(w, err.Error())
-		return
-	}
-	fmt.Fprintln(w, util.B2S(b))
-}
-
-func Print_cascmetrics(w io.Writer, sp *ScanPar, s *StatCascade) {
-	if !sp.IsCM() {
-		return
-	}
-	fmt.Fprintln(w)
-	fmt.Fprintf(w, "cascade metrics:\n")
-	var N = s.Count()
-	var Nc = float64(s.Casc[1].N.Load()) // current number
-	fmt.Fprintf(w, "N[1] = %.10g, Ec1 = Kf1 = 1/%.5g\n", Nc, N/Nc)
-	var Np float64 // previous number
-	for cfn := 2; cfn < len(s.Casc); cfn++ {
-		Np = Nc
-		Nc = float64(s.Casc[cfn].N.Load())
-		if Nc == 0 {
-			break
-		}
-		if N/Nc < 1e5 {
-			fmt.Fprintf(w, "N[%d] = %.10g, Ec%d = 1/%.5g, Kf%d = 1/%.5g\n", cfn, Nc, cfn, N/Nc, cfn, Np/Nc)
-		} else {
-			fmt.Fprintf(w, "N[%d] = %.10g, Ec%d = 1/%d, Kf%d = 1/%.5g\n", cfn, Nc, cfn, int(N/Nc), cfn, Np/Nc)
-		}
-	}
-	fmt.Fprintf(w, "Mcascade = %.5g, ACL = %.5g, Kfading = 1/%.5g, Ncascmax = %d\n", s.Mcascade(), s.ACL(), s.Kfading(), s.Ncascmax())
-}
-
-// Print_all assembles all print functions of parsheets.
-func Print_all(w io.Writer, sp *ScanPar, s Simulator, rtp, D float64) {
-	Print_vi(w, sp, D)
-	Print_ci(w, sp, rtp, D)
-	Print_spread(w, sp, rtp, D)
-	switch stat := s.(type) {
-	case *StatGeneric:
-		Print_symbols_generic(w, sp, stat, rtp)
-	case *StatCascade:
-		Print_cascmetrics(w, sp, stat)
-		Print_symbols_cascade(w, sp, stat, rtp)
-		Print_contribution_falls(w, sp, stat, rtp)
-	}
-	Print_raw(w, sp, s)
-}
-
-// Parsheet for simple slot (without free games and bonuses).
-func Parsheet_simple(w io.Writer, sp *ScanPar, s Counter, cost float64) (float64, float64) {
-	var µ, D = s.EvD(cost)
+// Parsheet for simple slot model (without free games and bonuses).
+func Parsheet_simple(w io.Writer, sp *ScanPar, s MathSimulator) (float64, float64) {
+	var µ, D = EvD(s)
 	if sp.IsMain() {
 		fmt.Fprintf(w, "RTP = %.8g%%\n", µ*100)
 	}
@@ -193,187 +16,161 @@ func Parsheet_simple(w io.Writer, sp *ScanPar, s Counter, cost float64) (float64
 	return µ, D
 }
 
-func Parsheet_fgrecur(w io.Writer, sp *ScanPar, s Simulator, cost float64, m float64, Efs func() (float64, float64, float64)) (float64, float64) {
-	var EVbase, Dbase = s.EvD(cost)
-	var HRfg, EK, EK2 = Efs()
+// Parsheet for model with identical rules and symbol payout structures
+// between base paid spins and free bonus spins, recursive re-triggers
+// during free spins, and a global multiplier `m` applied during bonus rounds.
+func Parsheet_solereelrecur(w io.Writer, sp *ScanPar, s MathSimulator, m float64) (float64, float64) {
+	var µ, D = EvD(s)
+	var HRfg, EK, EK2 = Efs(s)
+	var Etf, _ = Etx(s)
 	var VarK = EK2 - EK*EK
 	var SEK = 1 / (1 - EK)
+	var q = EK * SEK
 	var VarNfg = VarK * SEK * SEK * SEK
-	var q = EK / (1 - EK)
-	var EV = EVbase * (1 + m*q)
-	var D = Dbase*(1+q*m*m) + m*m*EVbase*EVbase*VarNfg
+	var Cxk = Etf - µ*EK
+	var EV = µ * (1 + m*q)
+	var DX = D*(1+q*m*m) + m*m*µ*µ*VarNfg + 2*m*µ*SEK*Cxk*(1+q*m)
 	if sp.IsMain() {
-		fmt.Fprintf(w, "base: µ = %.8g%%, sigma(base) = %.6g\n", EVbase*100, math.Sqrt(Dbase))
-		fmt.Fprintf(w, "free: HRfg = 1/%.5g, EK = %.5g, q = %.5g\n", 1/HRfg, EK, q)
-		fmt.Fprintf(w, "RTP = %.5g*(1 + %.5g) = %.8g%%\n", EVbase*100, q, EV*100)
+		fmt.Fprintf(w, "base: µ = %.8g%%, sigma(base) = %.6g\n", µ*100, math.Sqrt(D))
+		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, q = %.5g\n", 1/HRfg, EK, q)
+		if m > 1 {
+			fmt.Fprintf(w, "RTP = %.5g*(1 + %.5g*%.5g) = %.8g%%\n", µ*100, q, m, EV*100)
+		} else {
+			fmt.Fprintf(w, "RTP = %.5g*(1 + %.5g) = %.8g%%\n", µ*100, q, EV*100)
+		}
 	}
-	Print_all(w, sp, s, EV, D)
-	return EV, D
+	Print_all(w, sp, s, EV, DX)
+	Print_bonusbuy(w, sp, s, EV, m*µ, EK)
+	return EV, DX
 }
 
-// Parsheet for slot with games series of length L1 with
-// free spins series of length L2 that can be triggered only once.
-func Parsheet_fgone(w io.Writer, sp *ScanPar, s Counter, cost, m, L1, L2 float64) (float64, float64) {
-	var µ, Dsym = s.EvD(cost)
-	var Pfg = s.FGQ()                 // P
-	var Pre = 1 - math.Pow(1-Pfg, L1) // P(A)=1−(1−P)^N
-	var rtp = m * µ * (1 + Pre*L2/L1)
-	var Etotal = L1 + L2*Pre
-	var Vlen = µ * µ * L2 * L2 * Pre * (1 - Pre)
-	var D = m * m * (Etotal*Dsym + Vlen)
-	if sp.IsMain() {
-		fmt.Fprintf(w, "symbols: µ = %.8g%%, sigma(sym) = %.6g\n", µ*100, math.Sqrt(Dsym))
-		fmt.Fprintf(w, "free: HRfg = 1/%.5g\n", 1/Pfg)
-		fmt.Fprintf(w, "probability of %g new spins: %.6f\n", L2, Pre)
-		fmt.Fprintf(w, "RTP = %.8g%%\n", rtp*100)
-	}
-	Print_all(w, sp, s, rtp, D)
-	return rtp, D
-}
-
-func Parsheet_fgretrig_custom(w io.Writer, sp *ScanPar, s Counter, cost, m float64, q, ΣPL float64) (float64, float64) {
-	var µ, Dsym = s.EvD(cost)
-	var sq = 1 / (1 - q)
-	var rtpfs = m * sq * µ
-	var rtp = µ + q*rtpfs
-	var D = Dsym + m*m*ΣPL*(sq*Dsym+µ*µ*q*sq*sq*sq)
-	if sp.IsMain() {
-		fmt.Fprintf(w, "symbols: µ = %.8g%%, sigma(sym) = %.6g\n", µ*100, math.Sqrt(Dsym))
-		fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 1/s.FGQ(), q, sq)
-		fmt.Fprintf(w, "RTP = %.5g(sym) + %.5g*%.5g(fg) = %.8g%%\n", µ*100, q, rtpfs*100, rtp*100)
-	}
-	Print_all(w, sp, s, rtp, D)
-	return rtp, D
-}
-
-// Parsheet for slot with splitted statistics for regular
-// games `sr` and statistics for NON-retriggerable bonus games `sb`.
-// with `m` multiplier on freegames (m=1 if no multiplier).
-// Each hit of freegames series has `L` freespins.
-func Parsheet_fgonce_split(w io.Writer, sp *ScanPar, sr, sb Counter, cost, m, L float64) (float64, float64) {
-	// bonus reels parameters
-	var µb, Dsymb = sb.EvD(cost)
-	// regular reels parameters
-	var µr, Dsymr = sr.EvD(cost)
-	var qr = sr.FSQ()
-	var sqr = 1 / (1 - qr)
-	var Pfg = sr.FGQ()
-	// calculation
-	var rtpfs = m * µb
-	var rtp = µr + qr*rtpfs
-	var D = Dsymr + m*m*Pfg*(L*Dsymb+L*L*µb*µb)
+// Parsheet to calculate bonus reel in dual-reel set model on simple case.
+func Parsheet_affixsimple(w io.Writer, sp *ScanPar, s MathSimulator) (float64, float64) {
+	var µ, D = EvD(s)
 	if sp.IsFG() {
-		fmt.Fprintf(w, "*bonus reels*\n")
-		fmt.Fprintf(w, "RTP(fg) = %.8g%%\n", rtpfs*100)
+		fmt.Fprintf(w, "RTP = %.8g%%\n", µ*100)
 	}
-	if sp.IsMain() {
-		fmt.Fprintf(w, "*regular reels*\n")
-		fmt.Fprintf(w, "symbols: µ = %.8g%%, sigma(sym) = %.6g\n", µr*100, math.Sqrt(Dsymr))
-		fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 1/Pfg, qr, sqr)
-		fmt.Fprintf(w, "RTP = %.5g(sym) + %.5g*%.5g(fg) = %.8g%%\n", µr*100, qr, rtpfs*100, rtp*100)
-	}
-	Print_all(w, sp, sr, rtp, D)
-	return rtp, D
+	Print_delta(w, sp, s, µ, D)
+	Print_vi(w, sp, D)
+	Print_ci(w, sp, µ, D)
+	return µ, D
 }
 
-// Parsheet for slot with splitted statistics for regular
-// games `sr` and statistics for bonus games `sb` in which new games
-// can be retriggered only once. Length of first series is `L1`, second is `L2`.
-func Parsheet_fgtwice_split(w io.Writer, sp *ScanPar, sr, sb Counter, cost, m, L1, L2 float64) (float64, float64) {
-	// bonus reels parameters
-	var µb, Dsymb = sb.EvD(cost)
-	// regular reels parameters
-	var µr, Dsymr = sr.EvD(cost)
-	// calculation
-	var Pfgb = sb.FGQ()                // P
-	var Pre = 1 - math.Pow(1-Pfgb, L1) // P(A)=1−(1−P)^N
-	var rtpfs = m * µb * (1 + Pre*L2/L1)
-	var qr = sr.FSQ()
-	var rtp = µr + qr*rtpfs
-	var Etotal = L1 + L2*Pre
-	var Vlen = µb * µb * L2 * L2 * Pre * (1 - Pre)
-	var Pfgr = sr.FGQ()
-	var D = Dsymr + m*m*Pfgr*(Etotal*Dsymb+Vlen) // Wald's equation
+// Parsheet to calculate bonus reel in dual-reel set model with recursive re-triggers.
+func Parsheet_affixrecur(w io.Writer, sp *ScanPar, s MathSimulator) (float64, float64) {
+	const m = 1
+	var µ, D = EvD(s)
+	var HRfg, EK, EK2 = Efs(s)
+	var Etf, _ = Etx(s)
+	var VarK = EK2 - EK*EK
+	var SEK = 1 / (1 - EK)
+	var q = EK * SEK
+	var VarNfg = VarK * SEK * SEK * SEK
+	var Cxk = Etf - µ*EK
+	var EV = µ * (1 + m*q)
+	var DX = D*(1+q*m*m) + m*m*µ*µ*VarNfg + 2*m*µ*SEK*Cxk*(1+q*m)
 	if sp.IsFG() {
-		fmt.Fprintf(w, "*bonus reels*\n")
-		fmt.Fprintf(w, "symbols: µ = %.8g%%, sigma(sym) = %.6g\n", µb*100, math.Sqrt(Dsymb))
-		fmt.Fprintf(w, "free: HRfg = 1/%.5g\n", 1/Pfgb)
-		fmt.Fprintf(w, "probability of %g new spins: %.6f\n", L2, Pre)
-		fmt.Fprintf(w, "RTP = %.8g%%\n", rtpfs*100)
+		fmt.Fprintf(w, "base: µ = %.8g%%, sigma(base) = %.6g\n", µ*100, math.Sqrt(D))
+		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, q = %.5g\n", 1/HRfg, EK, q)
+		if m > 1 {
+			fmt.Fprintf(w, "RTP = %.5g*(1 + %.5g*%.5g) = %.8g%%\n", µ*100, q, m, EV*100)
+		} else {
+			fmt.Fprintf(w, "RTP = %.5g*(1 + %.5g) = %.8g%%\n", µ*100, q, EV*100)
+		}
 	}
-	if sp.IsMain() {
-		fmt.Fprintf(w, "*regular reels*\n")
-		fmt.Fprintf(w, "symbols: µ = %.8g%%, sigma(sym) = %.6g\n", µr*100, math.Sqrt(Dsymr))
-		fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g\n", 1/Pfgr, qr)
-		fmt.Fprintf(w, "RTP = %.5g(sym) + %.5g*%.5g(fg) = %.8g%%\n", µr*100, qr, rtpfs*100, rtp*100)
-	}
-	Print_all(w, sp, sr, rtp, D)
-	return rtp, D
+	Print_delta(w, sp, s, EV, DX)
+	Print_vi(w, sp, DX)
+	Print_ci(w, sp, EV, DX)
+	return EV, DX
 }
 
-// Parsheet for slot with splitted statistics for regular
-// games `sr` and statistics for retriggerable bonus games `sb`.
-// with `m` multiplier on freegames (m=1 if no multiplier).
-// Each hit of freegames series has `L` freespins.
-func Parsheet_fgretrig_split(w io.Writer, sp *ScanPar, sr, sb Counter, cost, m, L float64) (float64, float64) {
-	// bonus reels parameters
-	var µb, Dsymb = sb.EvD(cost)
-	var qb = sb.FSQ()
-	var sqb = 1 / (1 - qb)
+// Parsheet for model with different reel lengths, independent counters
+// for each set, recursive re-triggers within bonus spins (which evaluate
+// on the bonus reel set), and a multiplier `m` applied to bonus spins.
+func Parsheet_dualreelrecur(w io.Writer, sp *ScanPar, sr MathSimulator, sf MathSimulator) (float64, float64) {
+	const m = 1
 	// regular reels parameters
-	var µr, Dsymr = sr.EvD(cost)
-	var qr = sr.FSQ()
-	var sqr = 1 / (1 - qr)
-	var Pfg = sr.FGQ()
-	// calculation
-	var rtpfs = m * sqb * µb
-	var rtp = µr + qr*rtpfs
-	var Eser, Dser = L * sqb, L * qb * sqb * sqb * sqb // Galton-Watson process
-	var D = Dsymr + m*m*Pfg*(Eser*Dsymb+µb*µb*Dser)    // Wald's equation
-	if sp.IsFG() {
-		fmt.Fprintf(w, "*bonus reels*\n")
-		fmt.Fprintf(w, "symbols: µ = %.8g%%, sigma(sym) = %.6g\n", µb*100, math.Sqrt(Dsymb))
-		fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 1/sb.FGQ(), qb, sqb)
-		fmt.Fprintf(w, "rtp(fg) = m*sq*rtp(sym) = %g*%.5g*%.5g = %.6f%%\n", m, sqb, µb*100, rtpfs*100)
-	}
-	if sp.IsMain() {
-		fmt.Fprintf(w, "*regular reels*\n")
-		fmt.Fprintf(w, "symbols: µ = %.8g%%, sigma(sym) = %.6g\n", µr*100, math.Sqrt(Dsymr))
-		fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 1/Pfg, qr, sqr)
-		fmt.Fprintf(w, "RTP = %.5g(sym) + %.5g*%.5g(fg) = %.8g%%\n", µr*100, qr, rtpfs*100, rtp*100)
-	}
-	Print_all(w, sp, sr, rtp, D)
-	return rtp, D
-}
-
-func Parsheet_fgretrig_split_series(w io.Writer, sp *ScanPar, sr, sb Counter, cost, m float64, L []int, scat Sym) (float64, float64) {
-	return Parsheet_fgretrig_split_custom(w, sp, sr, sb, cost, m,
-		sr.FSQ(), sb.FSQ(), sr.ΣPL(scat, L))
-}
-
-func Parsheet_fgretrig_split_custom(w io.Writer, sp *ScanPar, sr, sb Counter, cost, m float64, qr, qb, ΣPL float64) (float64, float64) {
+	var µr, Dr = EvD(sr)
+	var HRfg, EKr, EK2r = Efs(sr)
+	var Etfr, _ = Etx(sr)
+	var VarKr = EK2r - EKr*EKr
+	var Cxkr = Etfr - µr*EKr
 	// bonus reels parameters
-	var µb, Dsymb = sb.EvD(cost)
-	var sqb = 1 / (1 - qb)
-	// regular reels parameters
-	var µr, Dsymr = sr.EvD(cost)
-	var sqr = 1 / (1 - qr)
-	// calculation
-	var rtpfs = m * sqb * µb
-	var rtp = µr + qr*rtpfs
-	var D = Dsymr + m*m*ΣPL*(sqb*Dsymb+µb*µb*qb*sqb*sqb*sqb)
-	if sp.IsFG() {
-		fmt.Fprintf(w, "*bonus reels*\n")
-		fmt.Fprintf(w, "symbols: µ = %.8g%%, sigma(sym) = %.6g\n", µb*100, math.Sqrt(Dsymb))
-		fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 1/sb.FGQ(), qb, sqb)
-		fmt.Fprintf(w, "rtp(fg) = m*sq*rtp(sym) = %g*%.5g*%.5g = %.6f%%\n", m, sqb, µb*100, rtpfs*100)
-	}
+	var µf, Df = EvD(sf)
+	var _, EKf, EK2f = Efs(sf)
+	var Etff, _ = Etx(sf)
+	var VarKf = EK2f - EKf*EKf
+	var Cxkf = Etff - µf*EKf
+	// aggregate parameters
+	var SEK = 1 / (1 - EKf)
+	var q = EKr * SEK
+	var VarNfg = VarKr*SEK*SEK + VarKf*EKr*SEK*SEK*SEK
+	var EV = µr + q*m*µf
+	var DX = Dr + m*m*(µf*µf*VarNfg+q*Df) + 2*m*µf*SEK*(Cxkr+q*m*Cxkf)
 	if sp.IsMain() {
-		fmt.Fprintf(w, "*regular reels*\n")
-		fmt.Fprintf(w, "symbols: µ = %.8g%%, sigma(sym) = %.6g\n", µr*100, math.Sqrt(Dsymr))
-		fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 1/sr.FGQ(), qr, sqr)
-		fmt.Fprintf(w, "RTP = %.5g(sym) + %.5g*%.5g(fg) = %.8g%%\n", µr*100, qr, rtpfs*100, rtp*100)
+		fmt.Fprintf(w, "µ = %.8g%%, sigma(base) = %.6g\n", µr*100, math.Sqrt(Dr))
+		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, q = %.5g\n", 1/HRfg, EKr, q)
+		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µf*100, EV*100)
 	}
-	Print_all(w, sp, sr, rtp, D)
-	return rtp, D
+	Print_all(w, sp, sr, EV, DX)
+	Print_bonusbuy(w, sp, sr, EV, µf, EKf)
+	return EV, DX
+}
+
+// Parsheet to calculate bonus reel in dual-reel set model.
+func Parsheet_affixonce(w io.Writer, sp *ScanPar, s MathSimulator, Lr, Lf float64) (float64, float64) {
+	const m = 1
+	var µ, D = EvD(s)
+	var HRfg, EK, EK2 = Efs(s)
+	var pf = HRfg                    // P
+	var Pre = 1 - math.Pow(1-pf, Lr) // P(A)=1−(1−P)^N
+	var EV = m * µ * (1 + Pre*Lf/Lr)
+	var Etotal = Lr + Lf*Pre
+	var Vlen = µ * µ * Lf * Lf * Pre * (1 - Pre)
+	var DX = m * m * (Etotal*D + Vlen)
+	if sp.IsFG() {
+		fmt.Fprintf(w, "symbols: µ = %.8g%%, sigma(sym) = %.6g\n", µ*100, math.Sqrt(D))
+		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, E[K2] = %.5g\n", 1/HRfg, EK, EK2)
+		fmt.Fprintf(w, "RTP = %.5g*(1+%.5g) = %.8g%%\n", µ*100, Pre*Lf/Lr, EV*100)
+	}
+	Print_delta(w, sp, s, EV, DX)
+	Print_vi(w, sp, DX)
+	Print_ci(w, sp, EV, DX)
+	return µ, D
+}
+
+// Parsheet for model utilizing two independent reel sets under the constraint
+// that Free Spins can re-trigger at most once during a bonus feature.
+func Parsheet_dualreelonce(w io.Writer, sp *ScanPar, sr MathSimulator, sf MathSimulator, Lr, Lf float64) (float64, float64) {
+	const m = 1
+	// regular reels parameters
+	var µr, Dr = EvD(sr)
+	var HRfg, EKr, EK2r = Efs(sr)
+	var Etfr, _ = Etx(sr)
+	var VarKr = EK2r - EKr*EKr
+	var Cxkr = Etfr - µr*EKr
+	// bonus reels parameters
+	var µf, Df = EvD(sf)
+	var pf, EKf, _ = Efs(sf)
+	var Etff, _ = Etx(sf)
+	var Cxkf = Etff - µf*pf*Lf
+	// aggregate parameters
+	var Pre = 1 - math.Pow(1-pf, Lr)
+	var q = EKr + HRfg*Lf*Pre
+	var CovXrY = m * µf * (1 + Lf*Pre/Lr) * Cxkr
+	var Covint = HRfg * (Pre / pf) * (m * Cxkf) * (m * µf)
+	var VarLex = HRfg*Lf*Lf*Pre*(1-Pre) + Pre*Pre*Lf*Lf*HRfg*(1-HRfg)
+	var CovKrLex = Lr * Lf * Pre * HRfg * (1 - HRfg)
+	var VarNfg = VarKr + 2*CovKrLex + VarLex
+	var EV = µr + q*m*µf
+	var DX = Dr + m*m*(µf*µf*VarNfg+q*Df) + 2*CovXrY + 2*Covint
+	if sp.IsMain() {
+		fmt.Fprintf(w, "µ = %.8g%%, sigma(base) = %.6g\n", µr*100, math.Sqrt(Dr))
+		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, q = %.5g\n", 1/HRfg, EKr, q)
+		fmt.Fprintf(w, "Pb = %.6g, Pre = %.6g, E[Lex] = %.5g\n", pf, Pre, Lf*Pre)
+		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µf*100, EV*100)
+	}
+	Print_all(w, sp, sr, EV, DX)
+	Print_bonusbuy(w, sp, sr, EV, µf, EKf)
+	return EV, DX
 }

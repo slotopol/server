@@ -1,6 +1,14 @@
 package api
 
-import "errors"
+import (
+	"errors"
+
+	cfg "github.com/slotopol/server/config"
+)
+
+var (
+	Cfg = cfg.Cfg
+)
 
 // API error codes.
 // Each error code have unique source code point,
@@ -15,7 +23,6 @@ const (
 	AEC_basic_decode
 	AEC_basic_nouser
 	AEC_basic_deny
-	AEC_token_nouser
 	AEC_token_malform
 	AEC_token_notsign
 	AEC_token_badclaims
@@ -23,6 +30,7 @@ const (
 	AEC_token_notyet
 	AEC_token_issuer
 	AEC_token_error
+	AEC_token_nouser
 
 	// 404
 
@@ -39,7 +47,6 @@ const (
 	// GET /signis
 
 	AEC_signis_nobind
-	AEC_signis_nouid
 	AEC_signis_noemail
 
 	// GET /sendcode
@@ -78,6 +85,38 @@ const (
 	AEC_signin_timeout
 	AEC_signin_hs256
 	AEC_signin_denyhash
+	AEC_signin_session
+
+	// Any /token
+
+	AEC_token_nobind
+	AEC_token_session
+	AEC_token_nosess
+	AEC_token_alien
+	AEC_token_revoked
+	AEC_token_device
+	AEC_token_already
+	AEC_token_update
+
+	// POST /signout
+
+	AEC_signout_nobind
+	AEC_signout_notoken
+	AEC_signout_session
+	AEC_signout_nosess
+	AEC_signout_revoked
+	AEC_signout_nouser
+	AEC_signout_noaccess
+	AEC_signout_update
+
+	// POST /sessions
+
+	AEC_sessions_nobind
+	AEC_sessions_notoken
+	AEC_sessions_claims
+	AEC_sessions_nouser
+	AEC_sessions_noaccess
+	AEC_sessions_get
 
 	// POST /game/new
 
@@ -329,6 +368,15 @@ const (
 	AEC_user_secret_notequ
 	AEC_user_secret_update
 
+	// POST /user/vtime
+
+	AEC_user_vtime_nobind
+	AEC_user_vtime_parse
+	AEC_user_vtime_future
+	AEC_user_vtime_nouser
+	AEC_user_vtime_noaccess
+	AEC_user_vtime_update
+
 	// POST /user/delete
 
 	AEC_user_delete_nobind
@@ -370,31 +418,32 @@ const (
 	AEC_club_cashin_noaccess
 	AEC_club_cashin_bankout
 	AEC_club_cashin_fundout
-	AEC_club_cashin_lockout
+	AEC_club_cashin_deposout
 	AEC_club_cashin_sqlbank
 	AEC_club_cashin_sqllog
 )
 
 var (
-	Err404       = errors.New("page not found")
-	Err405       = errors.New("method not allowed")
-	ErrNoClub    = errors.New("club with given ID does not found")
-	ErrNoUser    = errors.New("user with given ID does not found")
-	ErrNoProps   = errors.New("properties for given user and club does not found")
-	ErrNoAddSum  = errors.New("no sum to change balance of bank or fund or deposit")
-	ErrNoMoney   = errors.New("not enough money on balance")
-	ErrNoGain    = errors.New("no money won")
-	ErrBankOut   = errors.New("not enough money at bank")
-	ErrFundOut   = errors.New("not enough money at jackpot fund")
-	ErrLockOut   = errors.New("not enough money at deposit")
-	ErrNotSlot   = errors.New("specified GID refers to non-slot game")
-	ErrNotKeno   = errors.New("specified GID refers to non-keno game")
-	ErrNoAccess  = errors.New("no access rights for this feature")
-	ErrNoLevel   = errors.New("admin have no privilege to modify specified access level to user")
-	ErrNotConf   = errors.New("password confirmation does not pass")
-	ErrZero      = errors.New("given value is zero")
-	ErrTooBig    = errors.New("given value exceeds the limit")
-	ErrNoAliase  = errors.New("no game alias")
-	ErrNotOpened = errors.New("game with given ID is not opened")
-	ErrBadBank   = errors.New("can not generate spin with current bank balance")
+	Err404      = errors.New("page not found")
+	Err405      = errors.New("method not allowed")
+	ErrNoClub   = errors.New("club with given ID does not found")
+	ErrNoUser   = errors.New("user with given ID does not found")
+	ErrNoProps  = errors.New("properties for given user and club does not found")
+	ErrNoAddSum = errors.New("no sum to change balance of bank or fund or deposit")
+	ErrNoMoney  = errors.New("not enough money on balance")
+	ErrNoGain   = errors.New("no money won")
+	ErrBankOut  = errors.New("not enough money at bank")
+	ErrFundOut  = errors.New("not enough money at jackpot fund")
+	ErrDeposOut  = errors.New("not enough money at deposit")
+	ErrNotSlot  = errors.New("specified GID refers to non-slot game")
+	ErrNotKeno  = errors.New("specified GID refers to non-keno game")
+	ErrNoAccess = errors.New("no access rights for this feature")
+	ErrNoLevel  = errors.New("admin have no privilege to modify specified access level to user")
+	ErrNotConf  = errors.New("password confirmation does not pass")
+	ErrVtimeBig = errors.New("time to reset tokens can not be in future")
+	ErrZero     = errors.New("given value is zero")
+	ErrTooBig   = errors.New("given value exceeds the limit")
+	ErrNoAlias  = errors.New("game with given alias does not found")
+	ErrBadAlias = errors.New("game alias does not found in info map")
+	ErrBadBank  = errors.New("can not generate spin with current bank balance")
 )

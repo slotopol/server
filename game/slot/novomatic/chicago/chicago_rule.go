@@ -3,8 +3,6 @@ package chicago
 // See: https://www.slotsmate.com/software/novomatic/novomatic-chicago
 
 import (
-	"math/rand/v2"
-
 	"github.com/slotopol/server/game/slot"
 )
 
@@ -59,7 +57,7 @@ func NewGame(sel int) *Game {
 		},
 		M: 0,
 	}
-	g.SpinReels(g.GetReels(slot.InitRTP))
+	g.SpinReels(slot.WySRNG, g.GetReels(slot.InitRTP))
 	return g
 }
 
@@ -155,16 +153,16 @@ func (g *Game) GetReels(mrtp float64) slot.Reelx {
 	return reels
 }
 
-func (g *Game) Spin(mrtp float64) {
-	g.SpinReels(g.GetReels(mrtp))
+func (g *Game) Spin(rng *slot.Rand, mrtp float64) {
+	g.SpinReels(rng, g.GetReels(mrtp))
 }
 
 var MultChoose = []float64{1, 2, 3, 5, 10} // EV = 4.2
 const EVmc = 4.2
 
-func (g *Game) Prepare() {
+func (g *Game) Prepare(rng *slot.Rand) {
 	if g.FSR > 0 {
-		g.M = MultChoose[rand.N(len(MultChoose))]
+		g.M = MultChoose[rng.N(len(MultChoose))]
 	} else {
 		g.M = 0
 	}

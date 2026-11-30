@@ -8,6 +8,7 @@ import (
 	"github.com/slotopol/server/game"
 	"github.com/slotopol/server/game/slot"
 	"github.com/slotopol/server/game/slot/aristocrat/redroo"
+	"github.com/slotopol/server/prng"
 )
 
 type preset struct {
@@ -168,12 +169,13 @@ var data []byte
 
 func BenchmarkSpin(b *testing.B) {
 	game.MustReadChain(bytes.NewReader(data))
+	var rng = prng.New(prng.NewWyRand(0))
 	var g = redroo.NewGame()
 	var wins = make(slot.Wins, 0, 10)
 
 	b.ResetTimer()
 	for b.Loop() {
-		g.SpinReels(g.GetReels(95))
+		g.SpinReels(rng, g.GetReels(95))
 		g.Scanner(&wins)
 		wins.Reset()
 	}

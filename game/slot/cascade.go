@@ -1,7 +1,5 @@
 package slot
 
-import "math/rand/v2"
-
 type Cascade interface {
 	UntoFall()            // set fall number before scanner call
 	PushFall(reels Reelx) // fill grid on fall in avalanche chain
@@ -29,27 +27,22 @@ type Cascade5x3 struct {
 var _ Cascade = (*Cascade5x3)(nil)
 
 func (s *Cascade5x3) SetCol(x Pos, reel []Sym, pos int) {
-	var sr = &s.Grid[x-1]
-	var n = len(reel)
-	pos = (n + pos%n) % n // correct position
-	for y := range sr {
-		sr[y] = reel[(pos+y)%n]
-	}
+	copy(s.Grid[x-1][:], reel[pos:])
 	s.Seed[x-1] = pos
 }
 
-func (s *Cascade5x3) SpinReels(reels Reelx) {
+func (s *Cascade5x3) SpinReels(rng *Rand, reels Reelx) {
 	if s.CFN > 0 {
 		s.PushFall(reels)
 	} else {
-		s.BaseRoll(reels)
+		s.BaseRoll(rng, reels)
 	}
 }
 
-func (s *Cascade5x3) BaseRoll(reels Reelx) {
+func (s *Cascade5x3) BaseRoll(rng *Rand, reels Reelx) {
 	for x, reel := range reels {
-		var pos = rand.N(len(reel))
-		s.SetCol(Pos(x+1), reel, pos)
+		var hit = rng.N(len(reel) - 2)
+		s.SetCol(Pos(x+1), reel, hit)
 	}
 }
 
@@ -67,10 +60,11 @@ func (s *Cascade5x3) PushFall(reels Reelx) {
 			}
 		}
 		// fall new symbols
-		s.Seed[x] -= n
-		for y := range n {
-			sr[y] = ReelAt(reels[x], s.Seed[x]+y)
-		}
+		var rl = len(reels[x]) - 2
+		var seed = s.Seed[x]
+		seed = (seed - n + rl) % rl
+		copy(sr[:n], reels[x][seed:])
+		s.Seed[x] = seed
 	}
 }
 
@@ -115,27 +109,22 @@ type Cascade5x4 struct {
 var _ Cascade = (*Cascade5x4)(nil)
 
 func (s *Cascade5x4) SetCol(x Pos, reel []Sym, pos int) {
-	var sr = &s.Grid[x-1]
-	var n = len(reel)
-	pos = (n + pos%n) % n // correct position
-	for y := range sr {
-		sr[y] = reel[(pos+y)%n]
-	}
+	copy(s.Grid[x-1][:], reel[pos:])
 	s.Seed[x-1] = pos
 }
 
-func (s *Cascade5x4) SpinReels(reels Reelx) {
+func (s *Cascade5x4) SpinReels(rng *Rand, reels Reelx) {
 	if s.CFN > 0 {
 		s.PushFall(reels)
 	} else {
-		s.BaseRoll(reels)
+		s.BaseRoll(rng, reels)
 	}
 }
 
-func (s *Cascade5x4) BaseRoll(reels Reelx) {
+func (s *Cascade5x4) BaseRoll(rng *Rand, reels Reelx) {
 	for x, reel := range reels {
-		var pos = rand.N(len(reel))
-		s.SetCol(Pos(x+1), reel, pos)
+		var hit = rng.N(len(reel) - 3)
+		s.SetCol(Pos(x+1), reel, hit)
 	}
 }
 
@@ -153,10 +142,11 @@ func (s *Cascade5x4) PushFall(reels Reelx) {
 			}
 		}
 		// fall new symbols
-		s.Seed[x] -= n
-		for y := range n {
-			sr[y] = ReelAt(reels[x], s.Seed[x]+y)
-		}
+		var rl = len(reels[x]) - 3
+		var seed = s.Seed[x]
+		seed = (seed - n + rl) % rl
+		copy(sr[:n], reels[x][seed:])
+		s.Seed[x] = seed
 	}
 }
 
@@ -187,33 +177,4 @@ func (s *Cascade5x4) Strike(wins Wins) {
 			s.Hits[wi.XY[i][0]-1][wi.XY[i][1]-1]++
 		}
 	}
-}
-
-// CascadeGain calculates total gain on avalanche chain for cascading slots.
-func CascadeGain(game SlotGeneric, wins Wins, fund, mrtp float64) (sumgain float64, err error) {
-	if len(wins) == 0 {
-		return
-	}
-	if _, ok := game.(SlotCascade); !ok {
-		return
-	}
-	var cas = game.Clone().(SlotCascade)
-	cas.Strike(wins)
-	var cw Wins
-	for range FallLimit {
-		cas.UntoFall()
-		cas.SpinReels(cas.GetReels(mrtp))
-		if err = cas.Scanner(&cw); err != nil {
-			return
-		}
-		if len(cw) == 0 {
-			return
-		}
-		game.Spawn(cw, fund, mrtp)
-		sumgain += cw.Gain()
-		cas.Strike(cw)
-		cw.Reset()
-	}
-	err = ErrAvalanche
-	return
 }

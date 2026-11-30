@@ -9,14 +9,14 @@ import (
 	"github.com/slotopol/server/game/slot"
 )
 
-func CalcStatBon(ctx context.Context, sp *slot.ScanPar, s *slot.StatGeneric, es slot.Sym) (float64, float64) {
+func CalcStatBon(ctx context.Context, sp *slot.ScanPar, s slot.Simulator, es slot.Sym) (float64, float64) {
 	var g = NewGame(sp.Sel)
 	g.FSR = 10 // set free spins mode
 	g.ES = es
 	var calc = func(w io.Writer) (float64, float64) {
-		return slot.Parsheet_fgrecur(w, sp, s, g.Cost(), 1, s.Efs)
+		return slot.Parsheet_solereelrecur(w, sp, s, 1)
 	}
-	return slot.ScanReelsCommon(ctx, sp, s, g, calc)
+	return slot.ScanReels(ctx, sp, s, g, calc)
 }
 
 // custom parsheet
@@ -28,17 +28,17 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var q, sq float64
 	var es slot.Sym
 	for es = 1; es < wsc; es++ {
-		fmt.Printf("\n(%d/16) calculations for expanding symbol [%d]\n", es, es)
-		var s = slot.NewStatGeneric(sn, 5)
+		fmt.Printf("\n(%d/10) calculations for expanding symbol [%d]\n", es, es)
+		var s = slot.NewSnapFlat(sn, 5).SetCost(cost)
 		var rtpi, _ = CalcStatBon(ctx, sp, s, es)
 		if ctx.Err() != nil {
 			return 0, 0
 		}
 		if es == 1 {
-			q = s.FSQ()
+			_, q, _ = slot.Efs(s)
 			sq = 1 / (1 - q)
 		}
-		var µ, D = s.EvD(cost)
+		var µ, D = slot.EvD(s)
 		Σrtp += rtpi
 		Σµ += µ
 		Σµ2 += µ * µ
@@ -51,16 +51,15 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var Ebon = (L * sq) * µB
 
 	fmt.Printf("\n(10/10) regular reels calculations\n")
-	var sr = slot.NewStatGeneric(sn, 5)
+	var sr = slot.NewSnapFlat(sn, 5).SetCost(cost)
 	var calc = func(w io.Writer) (float64, float64) {
-		var µr, Dsymr = sr.EvD(cost)
-		var qr = sr.FSQ()
+		var µr, Dsymr = slot.EvD(sr)
+		var Pfg, qr, _ = slot.Efs(sr)
 		var sqr = 1 / (1 - qr)
-		var Pfg = sr.FGQ()
 		var rtp = µr + qr*rtpfs
 		var D = Dsymr + Pfg*(Vbon+(Ebon-µr)*(Ebon-µr))
 		if sp.IsMain() {
-			fmt.Fprintf(w, "RTP(fg) = %.6f%%\n", rtpfs*100)
+			fmt.Fprintf(w, "RTP(fg) = %.8g%%\n", rtpfs*100)
 			fmt.Fprintf(w, "symbols: µ = %.8g%%, sigma(sym) = %.6g\n", µr*100, math.Sqrt(Dsymr))
 			fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 1/Pfg, qr, sqr)
 			fmt.Fprintf(w, "RTP = %.5g(sym) + %.5g*%.5g(fg) = %.8g%%\n", µr*100, qr, rtpfs*100, rtp*100)
@@ -68,5 +67,5 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		slot.Print_all(w, sp, sr, rtp, D)
 		return rtp, D
 	}
-	return slot.ScanReelsCommon(ctx, sp, sr, g, calc)
+	return slot.ScanReels(ctx, sp, sr, g, calc)
 }

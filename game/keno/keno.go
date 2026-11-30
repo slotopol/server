@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"math/rand/v2"
 	"sort"
 
 	"github.com/slotopol/server/game"
+	"github.com/slotopol/server/prng"
 	"github.com/slotopol/server/util"
 )
 
@@ -42,35 +42,38 @@ func (kp *Paytable) Scanner(grid *Grid, wins *Wins, bet float64) error {
 	return nil
 }
 
-func Print_all(sp *game.ScanPar, ev, D float64) {
+func Print_all(sp *game.ScanPar, µ, D float64) {
 	if sp.IsMain() {
-		fmt.Printf("RTP = %.8g%%\n", ev*100)
+		fmt.Printf("RTP = %.8g%%\n", µ*100)
 	}
 	if sp.IsVI() {
 		var sigma = math.Sqrt(D)
-		var vi = game.GetZ(sp.Conf) * sigma
+		var vi = game.Ztwo(sp.Conf) * sigma
 		fmt.Printf("sigma = %.6g, VI[%.4g%%] = %.6g (%s)\n", sigma, sp.Conf*100, vi, game.VIname5[game.VIclass5(sigma)])
 	}
-	if sp.IsCI() && ev < game.RTPconv {
+	if sp.IsCI() && µ < game.RTPconv {
 		var sigma = math.Sqrt(D)
-		var ci = game.CI(sp.Conf, ev, sigma)
-		var BRci = game.BankrollPlayer(sp.Conf, ev, sigma, ci)
-		fmt.Printf("CI[%.4g%%] = %d, bankroll[CI] = %.6g\n", sp.Conf*100, int(ci+0.5), BRci)
+		var Nmax = game.BRcasinoNmax(sp.Conf, µ, sigma)
+		var BR = game.BRcasinoMax(sp.Conf, µ, sigma)
+		var ci = game.CIone(sp.Conf, µ, sigma)
+		var BRci = game.BRplayer(sp.Conf, µ, sigma, ci)
+		fmt.Printf("for casino: Nmax[%.4g%%] = %d, bankroll[Nmax] = %.8g\n", sp.Conf*100, int(Nmax+0.5), BR)
+		fmt.Printf("for player: CI[%.4g%%] = 4Nmax = %d, bankroll[CI] = %.8g\n", sp.Conf*100, int(ci+0.5), BRci)
 	}
 	if sp.IsSpread() {
 		fmt.Println()
 		fmt.Printf("RTP spread for spins number with confidence %.4g%%:\n", sp.Conf*100)
 		var N = []int{1e3, 1e4, 1e5, 1e6, 1e7}
 		var sigma = math.Sqrt(D)
-		var vi = game.GetZ(sp.Conf) * sigma
-		var ci = game.CI(sp.Conf, ev, sigma)
+		var vi = game.Ztwo(sp.Conf) * sigma
+		var ci = game.CItwo(sp.Conf, µ, sigma)
 		if ci < 1e7 {
 			N = append(N, int(ci+0.5))
 			sort.Ints(N)
 		}
 		for _, n := range N {
 			var Δ = vi / math.Sqrt(float64(n))
-			fmt.Printf("%8d: %.2f%% ... %.2f%%\n", n, (ev-Δ)*100, (ev+Δ)*100)
+			fmt.Printf("%8d: %.2f%% ... %.2f%%\n", n, (µ-Δ)*100, (µ+Δ)*100)
 		}
 	}
 }
@@ -81,8 +84,8 @@ func (kp *Paytable) CalcStat(ctx context.Context, sp *game.ScanPar) (float64, fl
 		var ev, e2 float64
 		for k := 0; k <= n; k++ {
 			var pay = kp[n][k]
-			ev += game.KenoProb(n, k) * pay
-			e2 += game.KenoProb(n, k) * pay * pay
+			ev += KenoProb(n, k) * pay
+			e2 += KenoProb(n, k) * pay * pay
 		}
 		if ev > 0 {
 			var D = e2 - ev*ev
@@ -121,10 +124,12 @@ type Wins struct {
 	Pay float64 `json:"pay" yaml:"pay" xml:"pay,attr"`
 }
 
+type Rand = prng.Rand // alias to math/rand/v2.Rand
+
 // KenoGame is common keno interface. Any keno game should implement this interface.
 type KenoGame interface {
 	Scanner(*Wins) error  // scan given grid and append result to wins, constant function
-	Spin(float64)         // fill the grid with random hits on reels closest to given RTP, constant function
+	Spin(*Rand, float64)  // fill the grid with random hits on reels closest to given RTP, constant function
 	GetBet() float64      // returns current bet, constant function
 	SetBet(float64) error // set bet to given value
 	GetSel() Bitset       // returns current selected numbers, constant function
@@ -138,18 +143,25 @@ var (
 	ErrKenoOutRange  = errors.New("some of given number is out of range 1..80")
 )
 
+var (
+	// Generator to initialize the game state.
+	WySRNG = prng.New(prng.NewRandomWyRandSafe())
+	// Generator for API calls.
+	CCRNG = prng.New(prng.NewChaCha20())
+)
+
 type Keno80 struct {
 	Grid Grid    `json:"grid" yaml:"grid" xml:"grid"` // game grid
 	Bet  float64 `json:"bet" yaml:"bet" xml:"bet"`    // bet value
 	Sel  Bitset  `json:"sel" yaml:"sel" xml:"sel"`    // selected numbers
 }
 
-func (g *Keno80) Spin(_ float64) {
+func (g *Keno80) Spin(rng *Rand, _ float64) {
 	var hits [80]int
 	for i := range 80 {
 		hits[i] = i + 1
 	}
-	rand.Shuffle(80, func(i, j int) {
+	rng.Shuffle(80, func(i, j int) {
 		hits[i], hits[j] = hits[j], hits[i]
 	})
 

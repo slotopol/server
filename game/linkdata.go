@@ -7,6 +7,7 @@ import (
 	"sort"
 
 	cfg "github.com/slotopol/server/config"
+	"github.com/slotopol/server/prng"
 	"github.com/slotopol/server/util"
 )
 
@@ -19,9 +20,9 @@ const (
 )
 
 type Gamble interface {
-	Spin(float64)         // fill the grid with random hits on reels closest to given RTP, constant function
-	GetBet() float64      // returns current bet, constant function
-	SetBet(float64) error // set bet to given value
+	Spin(*prng.Rand, float64) // fill the grid with random hits on reels closest to given RTP, constant function
+	GetBet() float64          // returns current bet, constant function
+	SetBet(float64) error     // set bet to given value
 }
 
 type GT uint // Game type
@@ -93,8 +94,10 @@ const ( // print flags for slots
 	PF_ci     // convergence index
 	PF_spread // RTP spread
 	PF_cm     // cascade metrics
+	PF_bucket // payout distribution buckets
 	PF_sym    // symbols contribution to payouts
 	PF_cas    // cascades contribution to payouts
+	PF_buy    // feature buy
 	PF_raw    // simulator raw data
 )
 
@@ -138,6 +141,7 @@ type (
 	ScanPar struct {
 		Method CM      // calculations method ID
 		TN     int     // threads number (0 to use all hardware available cores)
+		Seed   uint64  // initial seed for Xoshiro256++ generator
 		Total  uint64  // number of total spins
 		Prec   float64 // expected precision for Monte Carlo method
 		Conf   float64 // confidence (for Z, VI, CI)
@@ -239,12 +243,20 @@ func (sp *ScanPar) IsCM() bool {
 	return sp.PF&PF_cm != 0
 }
 
+func (sp *ScanPar) IsBucket() bool {
+	return sp.PF&PF_bucket != 0
+}
+
 func (sp *ScanPar) IsSym() bool {
 	return sp.PF&PF_sym != 0
 }
 
 func (sp *ScanPar) IsCasc() bool {
 	return sp.PF&PF_cas != 0
+}
+
+func (sp *ScanPar) IsBuy() bool {
+	return sp.PF&PF_buy != 0
 }
 
 func (sp *ScanPar) IsRaw() bool {

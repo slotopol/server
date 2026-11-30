@@ -11,15 +11,17 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math/rand/v2"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
-	cfg "github.com/slotopol/server/config"
+	"github.com/slotopol/server/core"
+	"github.com/slotopol/server/prng"
 	"github.com/slotopol/server/util"
+	"xorm.io/xorm"
 )
 
 const (
@@ -40,7 +42,9 @@ const (
 
 var (
 	ErrNoJwtID  = errors.New("jwt-token does not have user id")
-	ErrBadJwtID = errors.New("jwt-token id does not refer to registered user")
+	ErrBadUID   = errors.New("jwt-token id does not refer to registered user")
+	ErrBadEmail = errors.New("jwt-token id does not refer to registered user email")
+	ErrJwtOld   = errors.New("jwt-token is revocated by user password change or account update")
 	ErrNoAuth   = errors.New("authorization is required")
 	ErrNoScheme = errors.New("authorization does not have expected scheme")
 	ErrNoSecret = errors.New("expected password or SHA256 hash on it and current time as a nonce")
@@ -53,31 +57,70 @@ var (
 	ErrSigTime  = errors.New("signing time can not been recognized (time in RFC3339 expected)")
 	ErrSigOut   = errors.New("nonce is expired")
 	ErrBadHash  = errors.New("hash cannot be decoded in hexadecimal")
+	ErrNoSess   = errors.New("session to refresh does not found")
+	ErrTokAlien = errors.New("session to refresh is belongs to another user")
+	ErrTokRevok = errors.New("token is revoked")
+	ErrTokTheft = errors.New("session to refresh required from not congruent device")
+	ErrTokTwice = errors.New("this token is already used to refresh")
 )
 
-var (
-	Cfg = cfg.Cfg
-)
+var CCRNG = prng.New(prng.NewChaCha20())
 
-// Claims of JWT-tokens. Contains additional profile identifier.
+// Claims of JWT-tokens. `Subject` field contains
+// profile identifier or user email.
 type Claims struct {
 	jwt.RegisteredClaims
-	UID uint64 `json:"uid,omitempty"`
+	SID uint64 `json:"sid,omitempty"`
+}
+
+func (c *Claims) GetUser() (*core.User, error) {
+	if c.Subject == "" {
+		return nil, ErrNoJwtID
+	}
+	var uid, err = strconv.ParseUint(c.Subject, 10, 64)
+	if err == nil {
+		if u, ok := core.Users.Get(uid); ok {
+			return u, nil
+		}
+		return nil, ErrBadUID
+	}
+	for _, u := range core.Users.Items() {
+		if c.Subject == u.Email {
+			return u, nil
+		}
+	}
+	return nil, ErrBadEmail
 }
 
 func (c *Claims) Validate() error {
-	if c.UID == 0 {
-		return ErrNoJwtID
+	var user, err = c.GetUser()
+	if err != nil {
+		return err
+	}
+	// Its possible to revoke all tokens of user by changing
+	// his password or by change vtime only.
+	// Before change the password it can get new refresh token,
+	// but after change the old tokens will be invalidated.
+	if c.NotBefore.Add(Cfg.GracePeriod).Before(user.VTime) {
+		return ErrJwtOld
 	}
 	return nil
 }
 
-type AuthGetter func(c *gin.Context) (*User, int, error)
+var hints = strings.Join([]string{
+	"Sec-CH-UA-Form-Factors",     // "Desktop", "Automotive", "Mobile", "Tablet", "XR", "EInk", "Watch"
+	"Sec-CH-UA-Platform",         // "Android", "Chrome OS", "Chromium OS", "iOS", "Linux", "macOS", "Windows", or "Unknown"
+	"Sec-CH-UA-Platform-Version", // "11.0.0"
+	"Sec-CH-UA-Model",            // "Pixel 3"
+	"Sec-CH-UA-Mobile",           // "?1" or "?0"
+}, ", ")
 
-// AuthGetters is the list of functions to extract the authorization
-// data from the parts of request. List and order in it can be changed.
-var AuthGetters = []AuthGetter{
-	UserFromHeader, UserFromQuery, UserFromCookie,
+func AuthHints() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Header("Accept-CH", hints)
+		c.Header("Critical-CH", hints)
+		c.Next()
+	}
 }
 
 // Auth is authorization middleware, sets User object associated
@@ -87,14 +130,19 @@ func Auth(required bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var err error
 		var code int
-		var user *User
-		for _, getter := range AuthGetters {
-			if user, code, err = getter(c); err != nil {
+		var user *core.User
+		if tokenstr, _ := GetTokenstr(c); tokenstr != "" {
+			if user, code, err = GetBearerAuth(tokenstr); err != nil {
 				Ret401(c, code, err)
 				return
 			}
-			if user != nil {
-				break
+		}
+		if user == nil && Cfg.UseBasic {
+			if credentials, _ := GetCredentials(c); credentials != "" {
+				if user, code, err = GetBasicAuth(credentials); err != nil {
+					Ret401(c, code, err)
+					return
+				}
 			}
 		}
 
@@ -109,53 +157,54 @@ func Auth(required bool) gin.HandlerFunc {
 	}
 }
 
-func UserFromHeader(c *gin.Context) (*User, int, error) {
-	if hdr := c.Request.Header.Get("Authorization"); hdr != "" {
-		if strings.HasPrefix(hdr, "Basic ") {
-			return GetBasicAuth(hdr[6:])
-		} else if strings.HasPrefix(hdr, "Bearer ") {
-			return GetBearerAuth(hdr[7:])
-		} else {
-			return nil, AEC_auth_scheme, ErrNoScheme
+func GetTokenstr(c *gin.Context) (tokenstr string, err error) {
+	if tokenstr = c.GetHeader("Authorization"); tokenstr != "" {
+		if strings.HasPrefix(tokenstr, "Bearer ") {
+			tokenstr = tokenstr[7:]
+			return
 		}
 	}
-	return nil, 0, nil
-}
-
-func UserFromQuery(c *gin.Context) (*User, int, error) {
-	if credentials := c.Query("cred"); credentials != "" {
-		return GetBasicAuth(credentials)
-	} else if tokenstr := c.Query("token"); tokenstr != "" {
-		return GetBearerAuth(tokenstr)
-	} else if tokenstr := c.Query("jwt"); tokenstr != "" {
-		return GetBearerAuth(tokenstr)
+	if tokenstr = c.Query("token"); tokenstr != "" {
+		return
 	}
-	return nil, 0, nil
-}
-
-func UserFromCookie(c *gin.Context) (*User, int, error) {
-	if credentials, _ := c.Cookie("cred"); credentials != "" {
-		return GetBasicAuth(credentials)
-	} else if tokenstr, _ := c.Cookie("token"); tokenstr != "" {
-		return GetBearerAuth(tokenstr)
-	} else if tokenstr, _ := c.Cookie("jwt"); tokenstr != "" {
-		return GetBearerAuth(tokenstr)
+	if tokenstr = c.Query("jwt"); tokenstr != "" {
+		return
 	}
-	return nil, 0, nil
-}
-
-func UserFromForm(c *gin.Context) (*User, int, error) {
-	if credentials := c.PostForm("cred"); credentials != "" {
-		return GetBasicAuth(credentials)
-	} else if tokenstr := c.PostForm("token"); tokenstr != "" {
-		return GetBearerAuth(tokenstr)
-	} else if tokenstr := c.PostForm("jwt"); tokenstr != "" {
-		return GetBearerAuth(tokenstr)
+	if tokenstr, _ = c.Cookie("token"); tokenstr != "" {
+		return
 	}
-	return nil, 0, nil
+	if tokenstr, _ = c.Cookie("jwt"); tokenstr != "" {
+		return
+	}
+	if tokenstr = c.PostForm("token"); tokenstr != "" {
+		return
+	}
+	if tokenstr = c.PostForm("jwt"); tokenstr != "" {
+		return
+	}
+	return "", io.EOF
 }
 
-func GetBasicAuth(credentials string) (user *User, code int, err error) {
+func GetCredentials(c *gin.Context) (credentials string, err error) {
+	if credentials = c.GetHeader("Authorization"); credentials != "" {
+		if strings.HasPrefix(credentials, "Basic ") {
+			credentials = credentials[6:]
+			return
+		}
+	}
+	if credentials = c.Query("cred"); credentials != "" {
+		return
+	}
+	if credentials, _ = c.Cookie("cred"); credentials != "" {
+		return
+	}
+	if credentials = c.PostForm("cred"); credentials != "" {
+		return
+	}
+	return "", io.EOF
+}
+
+func GetBasicAuth(credentials string) (user *core.User, code int, err error) {
 	var decoded []byte
 	if decoded, err = base64.RawURLEncoding.DecodeString(credentials); err != nil {
 		return nil, AEC_basic_decode, err
@@ -163,7 +212,7 @@ func GetBasicAuth(credentials string) (user *User, code int, err error) {
 	var parts = strings.Split(util.B2S(decoded), ":")
 
 	var email = util.ToLower(parts[0])
-	for _, u := range Users.Items() {
+	for _, u := range core.Users.Items() {
 		if u.Email == email {
 			user = u
 			break
@@ -180,93 +229,93 @@ func GetBasicAuth(credentials string) (user *User, code int, err error) {
 	return
 }
 
-func GetBearerAuth(tokenstr string) (user *User, code int, err error) {
-	var claims Claims
+func GetBearerClaims(tokenstr string, refresh bool) (claims Claims, user *core.User, code int, err error) {
 	_, err = jwt.ParseWithClaims(tokenstr, &claims, func(*jwt.Token) (any, error) {
-		var keys = jwt.VerificationKeySet{
-			Keys: []jwt.VerificationKey{
-				util.S2B(Cfg.AccessKey),
-				util.S2B(Cfg.RefreshKey),
-			},
+		if refresh {
+			return util.S2B(Cfg.RefreshKey), nil
+		} else {
+			return util.S2B(Cfg.AccessKey), nil
 		}
-		return keys, nil
-	}, jwt.WithExpirationRequired(), jwt.WithIssuer(jwtIssuer), jwt.WithLeeway(5*time.Second))
+	},
+		jwt.WithNotBeforeRequired(),
+		jwt.WithExpirationRequired(),
+		jwt.WithIssuer(jwtIssuer),
+		jwt.WithLeeway(5*time.Second))
 
-	if err == nil {
-		var ok bool
-		if user, ok = Users.Get(claims.UID); !ok {
-			err, code = ErrBadJwtID, AEC_token_nouser
+	if err != nil {
+		switch {
+		case errors.Is(err, jwt.ErrTokenMalformed):
+			code = AEC_token_malform
+		case errors.Is(err, jwt.ErrTokenSignatureInvalid):
+			code = AEC_token_notsign
+		case errors.Is(err, jwt.ErrTokenInvalidClaims):
+			code = AEC_token_badclaims
+		case errors.Is(err, jwt.ErrTokenExpired):
+			code = AEC_token_expired
+		case errors.Is(err, jwt.ErrTokenNotValidYet):
+			code = AEC_token_notyet
+		case errors.Is(err, jwt.ErrTokenInvalidIssuer):
+			code = AEC_token_issuer
+		default:
+			code = AEC_token_error
 		}
 		return
 	}
-	switch {
-	case errors.Is(err, jwt.ErrTokenMalformed):
-		code = AEC_token_malform
-	case errors.Is(err, jwt.ErrTokenSignatureInvalid):
-		code = AEC_token_notsign
-	case errors.Is(err, jwt.ErrTokenInvalidClaims):
-		code = AEC_token_badclaims
-	case errors.Is(err, jwt.ErrTokenExpired):
-		code = AEC_token_expired
-	case errors.Is(err, jwt.ErrTokenNotValidYet):
-		code = AEC_token_notyet
-	case errors.Is(err, jwt.ErrTokenInvalidIssuer):
-		code = AEC_token_issuer
-	default:
-		code = AEC_token_error
+	if user, err = claims.GetUser(); err != nil {
+		code = AEC_token_nouser
 	}
 	return
 }
 
-func Handle404(c *gin.Context) {
-	Ret404(c, AEC_nourl, Err404)
-}
-
-func Handle405(c *gin.Context) {
-	RetErr(c, http.StatusMethodNotAllowed, AEC_nomethod, Err405)
+func GetBearerAuth(tokenstr string) (user *core.User, code int, err error) {
+	_, user, code, err = GetBearerClaims(tokenstr, false)
+	return
 }
 
 type AuthResp struct {
 	XMLName xml.Name `json:"-" yaml:"-" xml:"ret"`
-	UID     uint64   `json:"uid" yaml:"uid" xml:"uid"`
-	Email   string   `json:"email" yaml:"email" xml:"email"`
-	Access  string   `json:"access" yaml:"access" xml:"access"`
-	Refrsh  string   `json:"refrsh" yaml:"refrsh" xml:"refrsh"`
-	Expire  string   `json:"expire" yaml:"expire" xml:"expire"`
-	Living  string   `json:"living" yaml:"living" xml:"living"`
+	UID     uint64   `json:"uid" yaml:"uid" xml:"uid"`          // user identifier
+	SID     uint64   `json:"sid" yaml:"sid" xml:"sid"`          // session identifier
+	Email   string   `json:"email" yaml:"email" xml:"email"`    // user email
+	Access  string   `json:"access" yaml:"access" xml:"access"` // access token
+	Refrsh  string   `json:"refrsh" yaml:"refrsh" xml:"refrsh"` // refresh token
+	Expire  string   `json:"expire" yaml:"expire" xml:"expire"` // access token expiration time
+	Period  string   `json:"period" yaml:"period" xml:"period"` // period until new tokens pair can be get
 }
 
-func (r *AuthResp) Setup(user *User) {
+func (r *AuthResp) Setup(user *core.User, sid uint64, now time.Time) {
 	var err error
 	var token *jwt.Token
-	var now = jwt.NewNumericDate(time.Now())
-	var exp = jwt.NewNumericDate(time.Now().Add(Cfg.AccessTTL))
-	var age = jwt.NewNumericDate(time.Now().Add(Cfg.RefreshTTL))
+	var exp = now.Add(Cfg.AccessTTL)
+	var age = now.Add(Cfg.RefreshTTL)
 	token = jwt.NewWithClaims(jwt.SigningMethodHS256, &Claims{
 		RegisteredClaims: jwt.RegisteredClaims{
-			NotBefore: now,
-			ExpiresAt: exp,
+			NotBefore: jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(exp),
 			Issuer:    jwtIssuer,
+			Subject:   strconv.FormatUint(user.UID, 10),
 		},
-		UID: user.UID,
+		SID: sid,
 	})
-	if r.Access, err = token.SignedString([]byte(Cfg.AccessKey)); err != nil {
+	if r.Access, err = token.SignedString(util.S2B(Cfg.AccessKey)); err != nil {
 		panic(err)
 	}
 	r.Expire = exp.Format(time.RFC3339)
 	token = jwt.NewWithClaims(jwt.SigningMethodHS256, &Claims{
 		RegisteredClaims: jwt.RegisteredClaims{
-			NotBefore: now,
-			ExpiresAt: age,
+			NotBefore: jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(age),
 			Issuer:    jwtIssuer,
+			Subject:   strconv.FormatUint(user.UID, 10),
 		},
-		UID: user.UID,
+		SID: sid,
 	})
-	if r.Refrsh, err = token.SignedString([]byte(Cfg.AccessKey)); err != nil {
+	if r.Refrsh, err = token.SignedString(util.S2B(Cfg.RefreshKey)); err != nil {
 		panic(err)
 	}
-	r.Living = age.Format(time.RFC3339)
+	r.Period = age.Format(time.RFC3339)
 	r.UID = user.UID
+	r.SID = sid
 	r.Email = user.Email
 }
 
@@ -336,11 +385,12 @@ func sendcode(name, email string, code uint32) (err error) {
 	return
 }
 
+// Check whether email address is available for registration.
+// Returns status 200, or 404.
 func ApiSignis(c *gin.Context) {
 	var err error
 	var arg struct {
 		XMLName xml.Name `json:"-" yaml:"-" xml:"arg"`
-		UID     uint64   `json:"uid" yaml:"uid" xml:"uid" form:"uid" binding:"required_without=Email"`
 		Email   string   `json:"email" yaml:"email" xml:"email" form:"email" binding:"omitempty,email"`
 	}
 	var ret struct {
@@ -355,29 +405,18 @@ func ApiSignis(c *gin.Context) {
 		return
 	}
 
-	if arg.UID != 0 {
-		if user, ok := Users.Get(arg.UID); ok {
+	var email = util.ToLower(arg.Email)
+	for _, user := range core.Users.Items() {
+		if user.Email == email {
 			ret.UID = user.UID
-			ret.Email = user.Email
+			ret.Email = email
 			ret.Name = user.Name
-		} else {
-			Ret404(c, AEC_signis_nouid, ErrNoCred)
-			return
+			break
 		}
-	} else {
-		var email = util.ToLower(arg.Email)
-		for _, user := range Users.Items() {
-			if user.Email == email {
-				ret.UID = user.UID
-				ret.Email = user.Email
-				ret.Name = user.Name
-				break
-			}
-		}
-		if ret.UID == 0 {
-			Ret404(c, AEC_signis_noemail, ErrNoCred)
-			return
-		}
+	}
+	if ret.UID == 0 {
+		Ret404(c, AEC_signis_noemail, ErrNoCred)
+		return
 	}
 
 	RetOk(c, ret)
@@ -398,11 +437,11 @@ func ApiSendCode(c *gin.Context) {
 
 	var email = util.ToLower(arg.Email)
 
-	var user *User
+	var user *core.User
 	if arg.UID != 0 {
-		user, _ = Users.Get(arg.UID)
+		user, _ = core.Users.Get(arg.UID)
 	} else {
-		for _, u := range Users.Items() {
+		for _, u := range core.Users.Items() {
 			if u.Email == email {
 				user = u
 				break
@@ -414,9 +453,13 @@ func ApiSendCode(c *gin.Context) {
 		return
 	}
 
-	var code = rand.N[uint32](1000000) // 6 digits
+	var code = CCRNG.N[uint32](1000000) // 6 digits
 
-	if _, err = cfg.XormStorage.ID(user.UID).Cols("code").Update(&User{Code: code}); err != nil {
+	var u = map[string]interface{}{
+		"code":  code,
+		"utime": time.Now(),
+	}
+	if _, err = core.XormStorage.Table("user").Where("uid=?", user.UID).Update(u); err != nil {
 		Ret500(c, AEC_sendcode_update, err)
 		return
 	}
@@ -447,11 +490,11 @@ func ApiActivate(c *gin.Context) {
 
 	var email = util.ToLower(arg.Email)
 
-	var user *User
+	var user *core.User
 	if arg.UID != 0 {
-		user, _ = Users.Get(arg.UID)
+		user, _ = core.Users.Get(arg.UID)
 	} else {
-		for _, u := range Users.Items() {
+		for _, u := range core.Users.Items() {
 			if u.Email == email {
 				user = u
 				break
@@ -463,7 +506,7 @@ func ApiActivate(c *gin.Context) {
 		return
 	}
 
-	if _, al := GetAdmin(c, 0); al&ALadmin == 0 {
+	if _, al := core.GetAdmin(c, 0); al&core.ALadmin == 0 {
 		if time.Since(user.UTime) > Cfg.CodeTimeout {
 			Ret403(c, AEC_activate_oldcode, ErrOldCode)
 			return
@@ -474,12 +517,16 @@ func ApiActivate(c *gin.Context) {
 		}
 	}
 
-	if _, err = cfg.XormStorage.ID(user.UID).Cols("status").Update(&User{Status: user.Status | UFactivated}); err != nil {
+	var u = map[string]interface{}{
+		"status": user.Status | core.UFactivated,
+		"utime":  time.Now(),
+	}
+	if _, err = core.XormStorage.Table("user").Where("uid=?", user.UID).Update(u); err != nil {
 		Ret500(c, AEC_activate_update, err)
 		return
 	}
 
-	user.Status |= UFactivated
+	user.Status |= core.UFactivated
 
 	Ret204(c)
 }
@@ -510,25 +557,26 @@ func ApiSignup(c *gin.Context) {
 	var email = util.ToLower(arg.Email)
 
 	var code uint32
-	var status UF
-	if _, al := GetAdmin(c, 0); al&ALadmin != 0 || !Cfg.UseActivation {
-		status = UFactivated
+	var status core.UF
+	if _, al := core.GetAdmin(c, 0); al&core.ALadmin != 0 || !Cfg.UseActivation {
+		status = core.UFactivated
 	} else {
-		code = rand.N[uint32](1000000) // 6 digits
+		code = CCRNG.N[uint32](1000000) // 6 digits
 		if err = sendcode(arg.Name, email, code); err != nil {
 			Ret500(c, AEC_signup_code, err)
 			return
 		}
 	}
 
-	var user = &User{
+	var user = &core.User{
+		VTime:  time.Now(),
 		Email:  email,
 		Secret: arg.Secret,
 		Name:   arg.Name,
 		Code:   code,
 		Status: status,
 	}
-	if err = SafeTransaction(cfg.XormStorage, func(session *Session) (err error) {
+	if err = util.SafeTransaction(core.XormStorage, func(session *xorm.Session) (err error) {
 		if _, err = session.Insert(user); err != nil {
 			return
 		}
@@ -537,8 +585,8 @@ func ApiSignup(c *gin.Context) {
 			return
 		}
 
-		var props = make([]Props, len(PropMaster))
-		copy(props, PropMaster)
+		var props = make([]core.Props, len(core.PropMaster))
+		copy(props, core.PropMaster)
 		for i := range props {
 			props[i].UID = user.UID
 			if _, err = session.Where("cid=? AND uid=?", props[i].CID, user.UID).Update(&props[i]); err != nil {
@@ -547,8 +595,8 @@ func ApiSignup(c *gin.Context) {
 		}
 
 		user.Init()
-		for cid := range Clubs.Items() {
-			user.InsertProps(&Props{
+		for cid := range core.Clubs.Items() {
+			user.InsertProps(&core.Props{
 				CID: cid,
 				UID: user.UID,
 			})
@@ -556,7 +604,7 @@ func ApiSignup(c *gin.Context) {
 		for i := range props {
 			user.InsertProps(&props[i])
 		}
-		Users.Set(user.UID, user)
+		core.Users.Set(user.UID, user)
 		return
 	}); err != nil {
 		Ret500(c, AEC_signup_sql, err)
@@ -596,11 +644,11 @@ func ApiSignin(c *gin.Context) {
 
 	var email = util.ToLower(arg.Email)
 
-	var user *User
+	var user *core.User
 	if arg.UID != 0 {
-		user, _ = Users.Get(arg.UID)
+		user, _ = core.Users.Get(arg.UID)
 	} else {
-		for _, u := range Users.Items() {
+		for _, u := range core.Users.Items() {
 			if u.Email == email {
 				user = u
 				break
@@ -612,12 +660,12 @@ func ApiSignin(c *gin.Context) {
 		return
 	}
 
-	if user.Status&UFactivated == 0 {
+	if user.Status&core.UFactivated == 0 {
 		Ret403(c, AEC_signin_activate, ErrActivate)
 		return
 	}
 
-	if user.Status&UFsigncode != 0 {
+	if user.Status&core.UFsigncode != 0 {
 		if time.Since(user.UTime) > Cfg.CodeTimeout {
 			Ret403(c, AEC_signin_oldcode, ErrOldCode)
 			return
@@ -659,14 +707,197 @@ func ApiSignin(c *gin.Context) {
 		}
 	}
 
-	ret.Setup(user)
+	var sess core.Session
+	sess.UID = user.UID
+	sess.Status = 1
+	sess.Device.Setup(c)
+	if _, err = core.XormStorage.Table("session").Insert(&sess); err != nil {
+		Ret500(c, AEC_signin_session, err)
+		return
+	}
+
+	ret.Setup(user, sess.SID, sess.CTime)
 	RetOk(c, ret)
 }
 
-func ApiRefresh(c *gin.Context) {
+func ApiToken(c *gin.Context) {
+	var arg struct {
+		XMLName xml.Name `json:"-" yaml:"-" xml:"arg"`
+		Refrsh  string   `json:"refrsh" yaml:"refrsh" xml:"refrsh"`
+	}
 	var ret AuthResp
 
-	var user = c.MustGet(userKey).(*User)
-	ret.Setup(user)
+	if err := c.ShouldBind(&arg); err != nil {
+		Ret400(c, AEC_token_nobind, err)
+		return
+	}
+
+	var claims, user, code, err = GetBearerClaims(arg.Refrsh, true)
+	if err != nil {
+		Ret401(c, code, err)
+		return
+	}
+
+	var sess core.Session
+	var ok bool
+	sess.SID = claims.SID
+	if ok, err = core.XormStorage.Get(&sess); err != nil {
+		Ret500(c, AEC_token_session, err)
+		return
+	}
+	if !ok {
+		Ret401(c, AEC_token_nosess, ErrNoSess)
+		return
+	}
+	if sess.UID != user.UID {
+		Ret401(c, AEC_token_alien, ErrTokAlien)
+		return
+	}
+	if sess.Status == 0 {
+		Ret401(c, AEC_token_revoked, ErrTokRevok)
+		return
+	}
+
+	var d2 core.Device
+	d2.Setup(c)
+	if !sess.Device.IsCongruent(&d2) {
+		Ret401(c, AEC_token_device, ErrTokTheft)
+		return
+	}
+
+	if sess.UTime.Sub(claims.NotBefore.Time) > Cfg.GracePeriod {
+		Ret401(c, AEC_token_already, ErrTokTwice)
+		return
+	}
+
+	var now = time.Now()
+	if now.Sub(sess.UTime) > Cfg.GracePeriod { // prevent refresh race between browser tabs
+		sess.UTime = now
+		if _, err = core.XormStorage.ID(sess.SID).Cols("utime").Update(&sess); err != nil {
+			Ret500(c, AEC_token_update, err)
+			return
+		}
+	}
+
+	ret.Setup(user, sess.SID, sess.UTime)
+	RetOk(c, ret)
+}
+
+// Sign-out session. Revocation could be done by the user
+// for any own session, or by admin for any session at all.
+func ApiSignout(c *gin.Context) {
+	var err error
+	var ok bool
+	var arg struct {
+		XMLName xml.Name `json:"-" yaml:"-" xml:"arg"`
+		SID     uint64   `json:"sid,omitempty" yaml:"sid,omitempty" xml:"sid,omitempty,attr" form:"sid"`
+	}
+
+	if err = c.ShouldBind(&arg); err != nil {
+		Ret400(c, AEC_signout_nobind, err)
+		return
+	}
+
+	if arg.SID == 0 {
+		var tokenstr string
+		if tokenstr, err = GetTokenstr(c); err != nil {
+			Ret401(c, AEC_signout_notoken, err)
+			return
+		}
+		var claims, _, code, err = GetBearerClaims(tokenstr, false)
+		if err != nil {
+			Ret401(c, code, err)
+			return
+		}
+		arg.SID = claims.SID
+	}
+
+	var sess core.Session
+	sess.SID = arg.SID
+	if ok, err = core.XormStorage.Get(&sess); err != nil {
+		Ret500(c, AEC_signout_session, err)
+		return
+	}
+	if !ok {
+		Ret401(c, AEC_signout_nosess, ErrNoSess)
+		return
+	}
+	if sess.Status == 0 {
+		Ret401(c, AEC_signout_revoked, ErrTokRevok)
+		return
+	}
+
+	var user *core.User
+	if user, ok = core.Users.Get(sess.UID); !ok {
+		Ret404(c, AEC_signout_nouser, ErrNoUser)
+		return
+	}
+
+	var admin, al = core.MustAdmin(c, 0)
+	if admin != user && al&core.ALadmin == 0 {
+		Ret403(c, AEC_signout_noaccess, ErrNoAccess)
+		return
+	}
+
+	var now = time.Now()
+	sess.Status = 0
+	sess.UTime = now
+	if _, err = core.XormStorage.ID(sess.SID).Cols("status", "utime").Update(&sess); err != nil {
+		Ret500(c, AEC_signout_update, err)
+		return
+	}
+
+	Ret204(c)
+}
+
+func ApiSessions(c *gin.Context) {
+	var err error
+	var ok bool
+	var arg struct {
+		XMLName xml.Name `json:"-" yaml:"-" xml:"arg"`
+		UID     uint64   `json:"uid,omitempty" yaml:"uid,omitempty" xml:"uid,omitempty,attr" form:"uid"`
+	}
+	var ret struct {
+		Sessions []core.Session `json:"sessions" yaml:"sessions" xml:"sessions"`
+	}
+
+	if err = c.ShouldBind(&arg); err != nil {
+		Ret400(c, AEC_sessions_nobind, err)
+		return
+	}
+
+	var user *core.User
+	if arg.UID == 0 {
+		var tokenstr string
+		if tokenstr, err = GetTokenstr(c); err != nil {
+			Ret401(c, AEC_sessions_notoken, err)
+			return
+		}
+		var claims, _, code, err = GetBearerClaims(tokenstr, false)
+		if err != nil {
+			Ret401(c, code, err)
+			return
+		}
+		if user, err = claims.GetUser(); err != nil {
+			Ret401(c, AEC_sessions_claims, err)
+			return
+		}
+	} else if user, ok = core.Users.Get(arg.UID); !ok {
+		Ret404(c, AEC_sessions_nouser, ErrNoUser)
+		return
+	}
+
+	var admin, al = core.MustAdmin(c, 0)
+	if admin != user && al&core.ALadmin == 0 {
+		Ret403(c, AEC_sessions_noaccess, ErrNoAccess)
+		return
+	}
+
+	var from = time.Now().Add(-Cfg.RefreshTTL)
+	if err = core.XormStorage.Where("uid=? AND utime>? AND status>0", arg.UID, from.Format(time.DateTime)).Find(&ret.Sessions); err != nil {
+		Ret500(c, AEC_sessions_get, err)
+		return
+	}
+
 	RetOk(c, ret)
 }

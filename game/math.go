@@ -2,34 +2,14 @@ package game
 
 import "math"
 
-// Combination, where `n` is total number of objects in the set,
-// `k` is number of objects being chosen.
-func Combin(n, k int) float64 {
-	var mi, mj float64 = 1, 1
-	var i, j float64 = float64(n), 1
-	for range k {
-		mi *= i
-		mj *= j
-		i--
-		j++
-	}
-	return mi / mj
+// Z-Quantile for one-sided confidence interval.
+func Zone(conf float64) float64 {
+	return math.Sqrt2 * math.Erfinv(2*conf-1)
 }
 
-// Combination with n=80 & k=20.
-var C_80_20 = Combin(80, 20)
-
-// Probability of a cell at paytable win in keno game.
-func KenoProb(n, k int) float64 {
-	return Combin(n, k) * Combin(80-n, 20-k) / C_80_20
-}
-
-// Quantile (for Volatility Index)
-func GetZ(confidence float64) float64 {
-	// probability for one side (p = 1 - alpha/2)
-	p := (1.0 + confidence) / 2.0
-	// formula using the inverse error function is: Z = sqrt(2) * ErfInv(2p - 1)
-	return math.Sqrt(2) * math.Erfinv(2*p-1)
+// Z-Quantile for two-sided confidence interval.
+func Ztwo(conf float64) float64 {
+	return math.Sqrt2 * math.Erfinv(conf)
 }
 
 // Confidence probability (i.e. 1 sigma, 2 sigma, 3 sigma, etc.)
@@ -90,17 +70,53 @@ func ElbowPoint(vi float64) (Nopt, Δopt float64) {
 // Maximum RTP to get convergence point
 const RTPconv = 0.995 // 99.5%
 
-// Index of Convergence. The number of spins after which,
+// Convergence Interval (One-Sided). The number of spins after which,
 // with a given confidence, the player will not be in profit on
-// this particular slot machine.
-func CI(confidence, µ, sigma float64) float64 {
-	var nh = GetZ(confidence) * sigma / (1 - µ)
+// this particular slot machine. RTP(CIone) <= 1.
+func CIone(conf, µ, sigma float64) float64 {
+	var nh = Zone(conf) * sigma / (1 - µ)
 	return nh * nh
 }
 
-// Bankroll management formula to protect player against ruin for N spins.
-func BankrollPlayer(confidence, µ, sigma, N float64) float64 {
-	return GetZ(confidence)*sigma*math.Sqrt(N) + N*(1-µ)
+// Convergence Interval (Two-Sided). Used directly for a two-sided
+// confidence interval RTP ∈ [µ-Δ, µ+Δ], where µ+Δ=1.
+func CItwo(conf, µ, sigma float64) float64 {
+	var nh = Ztwo(conf) * sigma / (1 - µ)
+	return nh * nh
+}
+
+// Casino bankroll requirement. Negative values ​​indicate
+// the absence of a necessary bankroll.
+func BRcasino(conf, µ, sigma, N float64) float64 {
+	var Z = Zone(conf)
+	return Z*sigma*math.Sqrt(N) - N*(1-µ)
+}
+
+// Point of maximum casino bankroll exposure (Nmax).
+func BRcasinoNmax(conf, µ, sigma float64) float64 {
+	var Z = Zone(conf)
+	var bm = Z * sigma / 2 / (1 - µ)
+	return bm * bm
+}
+
+// Maximum casino bankroll for infinite spins.
+func BRcasinoMax(conf, µ, sigma float64) float64 {
+	var Z = Zone(conf)
+	return Z * Z * sigma * sigma / 4 / (1 - µ)
+}
+
+// Bankroll management formula to protect player
+// against ruin for N spins.
+func BRplayer(conf, µ, sigma, N float64) float64 {
+	var Z = Zone(conf)
+	return Z*sigma*math.Sqrt(N) + N*(1-µ)
+}
+
+// Bankroll for player to get point of convergence.
+// BR(CI) = 4*Nmax.
+func BRplayerCI(conf, µ, sigma float64) float64 {
+	var Z = Zone(conf)
+	return 2 * Z * Z * sigma * sigma / (1 - µ)
 }
 
 type GameGroup struct {

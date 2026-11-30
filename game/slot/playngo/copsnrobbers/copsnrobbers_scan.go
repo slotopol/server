@@ -11,32 +11,29 @@ import (
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(1/2) bonus reels calculations\n")
-	var sb = slot.NewStatGeneric(sn, 5)
-	{
-		var g = NewGame(sp.Sel)
-		g.FSR = Efs // set free spins mode
-		g.M = 1
-		var calc = func(w io.Writer) (float64, float64) {
-			return slot.Parsheet_simple(w, sp, sb, g.Cost())
-		}
-		slot.ScanReelsCommon(ctx, sp, sb, g, calc)
+	var gf = NewGame(sp.Sel)
+	var sf = slot.NewSnapFlat(sn, 5).SetCost(gf.Cost())
+	gf.FSR = Efs // set free spins mode
+	gf.M = 1
+	var calcf = func(w io.Writer) (float64, float64) {
+		return slot.Parsheet_simple(w, sp, sf)
 	}
+	slot.ScanReels(ctx, sp, sf, gf, calcf)
 
 	if ctx.Err() != nil {
 		return 0, 0
 	}
 
 	fmt.Printf("\n(2/2) regular reels calculations\n")
-	var sr = slot.NewStatGeneric(sn, 5)
-	var g = NewGame(sp.Sel)
+	var gr = NewGame(sp.Sel)
+	var sr = slot.NewSnapFlat(sn, 5).SetCost(gr.Cost())
 
 	// custom parsheet
-	var cost = g.Cost()
-	var calc = func(w io.Writer) (float64, float64) {
+	var calcr = func(w io.Writer) (float64, float64) {
 		// bonus reels parameters
-		var µb, Dsymb = sb.EvD(cost)
+		var µb, Dsymb = slot.EvD(sf)
 		// regular reels parameters
-		var µr, Dsymr = sr.EvD(cost)
+		var µr, Dsymr = slot.EvD(sr)
 		var Nr = sr.Count()
 		// calculation
 		var EL, EL2 float64
@@ -49,7 +46,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		EL2 /= float64(len(Freegames))
 		var Em = 2*Pmfs + 1*(1-Pmfs)
 		var Em2 = 2*2*Pmfs + 1*1*(1-Pmfs)
-		var Pfg = float64(sr.Cfg.Load()) / Nr
+		var Pfg = float64(sr.A[0].Cfg) / Nr
 		var q = Pfg * EL
 		var rtp = µr + q*Em*µb
 		var Vbon = Em2*EL*Dsymb + µb*µb*(Em2*EL2-Em*EL*Em*EL)
@@ -69,5 +66,5 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		return rtp, D
 	}
 
-	return slot.ScanReelsCommon(ctx, sp, sr, g, calc)
+	return slot.ScanReels(ctx, sp, sr, gr, calcr)
 }

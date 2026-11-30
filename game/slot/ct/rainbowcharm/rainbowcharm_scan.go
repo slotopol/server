@@ -10,11 +10,11 @@ import (
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame()
 	g.M = [5]float64{4, 4, 4, 4, 4} // set multipliers to average value for RTP calculation
-	var s = slot.NewStatGeneric(sn, 15)
+	var s = slot.NewSnapFlat(sn, 15).SetCost(g.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
-		return slot.Parsheet_simple(w, sp, s, g.Cost())
+		return slot.Parsheet_simple(w, sp, s)
 	}
 
-	return slot.ScanReelsCommon(ctx, sp, s, g, calc)
+	return slot.ScanReels(ctx, sp, s, g, calc)
 }

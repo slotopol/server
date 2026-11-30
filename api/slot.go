@@ -3,14 +3,43 @@ package api
 import (
 	"encoding/json"
 	"encoding/xml"
-	"math/rand/v2"
 
 	"github.com/gin-gonic/gin"
 
 	cfg "github.com/slotopol/server/config"
+	"github.com/slotopol/server/core"
 	"github.com/slotopol/server/game/slot"
 	"github.com/slotopol/server/util"
 )
+
+// CascadeGain calculates total gain on avalanche chain for cascading slots.
+func CascadeGain(rng *slot.Rand, game slot.SlotGeneric, wins slot.Wins, fund, mrtp float64) (sumgain float64, err error) {
+	if len(wins) == 0 {
+		return
+	}
+	if _, ok := game.(slot.SlotCascade); !ok {
+		return
+	}
+	var cas = game.Clone().(slot.SlotCascade)
+	cas.Strike(wins)
+	var cw slot.Wins
+	for range slot.FallLimit {
+		cas.UntoFall()
+		cas.SpinReels(rng, cas.GetReels(mrtp))
+		if err = cas.Scanner(&cw); err != nil {
+			return
+		}
+		if len(cw) == 0 {
+			return
+		}
+		game.Spawn(rng, cw, fund, mrtp)
+		sumgain += cw.Gain()
+		cas.Strike(cw)
+		cw.Reset()
+	}
+	err = slot.ErrAvalanche
+	return
+}
 
 // Returns bet value.
 func ApiSlotBetGet(c *gin.Context) {
@@ -30,8 +59,8 @@ func ApiSlotBetGet(c *gin.Context) {
 		return
 	}
 
-	var scene *Scene
-	if scene, err = GetScene(arg.GID); err != nil {
+	var scene *core.Scene
+	if scene, err = core.GetScene(arg.GID); err != nil {
 		Ret404(c, AEC_slot_betget_noscene, err)
 		return
 	}
@@ -41,8 +70,8 @@ func ApiSlotBetGet(c *gin.Context) {
 		return
 	}
 
-	var admin, al = MustAdmin(c, scene.CID)
-	if admin.UID != scene.UID && al&ALdealer == 0 {
+	var admin, al = core.MustAdmin(c, scene.CID)
+	if admin.UID != scene.UID && al&core.ALdealer == 0 {
 		Ret403(c, AEC_slot_betget_noaccess, ErrNoAccess)
 		return
 	}
@@ -67,8 +96,8 @@ func ApiSlotBetSet(c *gin.Context) {
 		return
 	}
 
-	var scene *Scene
-	if scene, err = GetScene(arg.GID); err != nil {
+	var scene *core.Scene
+	if scene, err = core.GetScene(arg.GID); err != nil {
 		Ret404(c, AEC_slot_betset_noscene, err)
 		return
 	}
@@ -78,8 +107,8 @@ func ApiSlotBetSet(c *gin.Context) {
 		return
 	}
 
-	var admin, al = MustAdmin(c, scene.CID)
-	if admin.UID != scene.UID && al&ALdealer == 0 {
+	var admin, al = core.MustAdmin(c, scene.CID)
+	if admin.UID != scene.UID && al&core.ALdealer == 0 {
 		Ret403(c, AEC_slot_betset_noaccess, ErrNoAccess)
 		return
 	}
@@ -110,8 +139,8 @@ func ApiSlotSelGet(c *gin.Context) {
 		return
 	}
 
-	var scene *Scene
-	if scene, err = GetScene(arg.GID); err != nil {
+	var scene *core.Scene
+	if scene, err = core.GetScene(arg.GID); err != nil {
 		Ret404(c, AEC_slot_selget_noscene, err)
 		return
 	}
@@ -121,8 +150,8 @@ func ApiSlotSelGet(c *gin.Context) {
 		return
 	}
 
-	var admin, al = MustAdmin(c, scene.CID)
-	if admin.UID != scene.UID && al&ALdealer == 0 {
+	var admin, al = core.MustAdmin(c, scene.CID)
+	if admin.UID != scene.UID && al&core.ALdealer == 0 {
 		Ret403(c, AEC_slot_selget_noaccess, ErrNoAccess)
 		return
 	}
@@ -147,8 +176,8 @@ func ApiSlotSelSet(c *gin.Context) {
 		return
 	}
 
-	var scene *Scene
-	if scene, err = GetScene(arg.GID); err != nil {
+	var scene *core.Scene
+	if scene, err = core.GetScene(arg.GID); err != nil {
 		Ret404(c, AEC_slot_selset_noscene, err)
 		return
 	}
@@ -158,8 +187,8 @@ func ApiSlotSelSet(c *gin.Context) {
 		return
 	}
 
-	var admin, al = MustAdmin(c, scene.CID)
-	if admin.UID != scene.UID && al&ALdealer == 0 {
+	var admin, al = core.MustAdmin(c, scene.CID)
+	if admin.UID != scene.UID && al&core.ALdealer == 0 {
 		Ret403(c, AEC_slot_selset_noaccess, ErrNoAccess)
 		return
 	}
@@ -187,8 +216,8 @@ func ApiSlotModeSet(c *gin.Context) {
 		return
 	}
 
-	var scene *Scene
-	if scene, err = GetScene(arg.GID); err != nil {
+	var scene *core.Scene
+	if scene, err = core.GetScene(arg.GID); err != nil {
 		Ret404(c, AEC_slot_modeset_noscene, err)
 		return
 	}
@@ -198,8 +227,8 @@ func ApiSlotModeSet(c *gin.Context) {
 		return
 	}
 
-	var admin, al = MustAdmin(c, scene.CID)
-	if admin.UID != scene.UID && al&ALdealer == 0 {
+	var admin, al = core.MustAdmin(c, scene.CID)
+	if admin.UID != scene.UID && al&core.ALdealer == 0 {
 		Ret403(c, AEC_slot_modeset_noaccess, ErrNoAccess)
 		return
 	}
@@ -224,7 +253,7 @@ func ApiSlotSpin(c *gin.Context) {
 	}
 	var ret struct {
 		XMLName xml.Name         `json:"-" yaml:"-" xml:"ret"`
-		SID     uint64           `json:"sid" yaml:"sid" xml:"sid,attr"`
+		SLID    uint64           `json:"slid" yaml:"slid" xml:"slid,attr"`
 		Game    slot.SlotGeneric `json:"game" yaml:"game" xml:"game"`
 		Wins    slot.Wins        `json:"wins,omitempty" yaml:"wins,omitempty" xml:"wins,omitempty"`
 		Wallet  float64          `json:"wallet" yaml:"wallet" xml:"wallet"`
@@ -236,8 +265,8 @@ func ApiSlotSpin(c *gin.Context) {
 		return
 	}
 
-	var scene *Scene
-	if scene, err = GetScene(arg.GID); err != nil {
+	var scene *core.Scene
+	if scene, err = core.GetScene(arg.GID); err != nil {
 		Ret404(c, AEC_slot_spin_noscene, err)
 		return
 	}
@@ -247,26 +276,26 @@ func ApiSlotSpin(c *gin.Context) {
 		return
 	}
 
-	var club *Club
-	if club, ok = Clubs.Get(scene.CID); !ok {
+	var club *core.Club
+	if club, ok = core.Clubs.Get(scene.CID); !ok {
 		Ret500(c, AEC_slot_spin_noclub, ErrNoClub)
 		return
 	}
 
-	var user *User
-	if user, ok = Users.Get(scene.UID); !ok {
+	var user *core.User
+	if user, ok = core.Users.Get(scene.UID); !ok {
 		Ret500(c, AEC_slot_spin_nouser, ErrNoUser)
 		return
 	}
 
-	var admin, al = MustAdmin(c, scene.CID)
-	if admin.UID != scene.UID && al&ALdealer == 0 {
+	var admin, al = core.MustAdmin(c, scene.CID)
+	if admin.UID != scene.UID && al&core.ALdealer == 0 {
 		Ret403(c, AEC_slot_spin_noaccess, ErrNoAccess)
 		return
 	}
 
-	var props *Props
-	if props, ok = user.props.Get(scene.CID); !ok {
+	var props *core.Props
+	if props, ok = user.GetProps(scene.CID); !ok {
 		Ret500(c, AEC_slot_spin_noprops, ErrNoProps)
 		return
 	}
@@ -292,7 +321,7 @@ func ApiSlotSpin(c *gin.Context) {
 			return
 		}
 	}
-	var mrtp = GetRTP(user, club)
+	var mrtp = core.GetRTP(user, club)
 	var isjp = len(game.JackFreq(mrtp)) > 0
 	var jprate float64
 	if isjp {
@@ -305,20 +334,20 @@ func ApiSlotSpin(c *gin.Context) {
 	var gain, debit, jack float64
 	defer wins.Reset()
 	var n = 0
-	game.Prepare()
+	game.Prepare(slot.CCRNG)
 	for { // repeat until get valid grid and spin will fit into bank
-		if n++; n > cfg.Cfg.MaxSpinAttempts {
+		if n++; n > Cfg.MaxSpinAttempts {
 			Ret500(c, AEC_slot_spin_badbank, ErrBadBank)
 			return
 		}
-		game.Spin(mrtp - jprate)
+		game.Spin(slot.CCRNG, mrtp-jprate)
 		if game.Scanner(&wins) != nil {
 			continue
 		}
-		if _, err = slot.CascadeGain(game, wins, fund, mrtp-jprate); err != nil {
+		if _, err = CascadeGain(slot.CCRNG, game, wins, fund, mrtp-jprate); err != nil {
 			continue
 		}
-		game.Spawn(wins, fund, mrtp-jprate)
+		game.Spawn(slot.CCRNG, wins, fund, mrtp-jprate)
 		gain = wins.Gain()
 		jack = wins.Jackpot()
 		debit = cost*(1-jprate/100) - gain
@@ -330,8 +359,11 @@ func ApiSlotSpin(c *gin.Context) {
 
 	// write gain and total bet as transaction
 	if Cfg.ClubUpdateBuffer > 1 {
-		go BankBat[scene.CID].Put(cfg.XormStorage, scene.UID, debit)
-	} else if err = BankBat[scene.CID].Put(cfg.XormStorage, scene.UID, debit); err != nil {
+		core.XormWG.Go(func() (err error) {
+			_, err = core.BankBuf[scene.CID].AddYield(scene.UID, debit)
+			return
+		})
+	} else if _, err = core.BankBuf[scene.CID].AddYield(scene.UID, debit); err != nil {
 		Ret500(c, AEC_slot_spin_sqlbank, err)
 		return
 	}
@@ -343,10 +375,10 @@ func ApiSlotSpin(c *gin.Context) {
 	game.Apply(wins)
 
 	// write spin result to log and get spin ID
-	var sid = SpinCounter.Inc()
-	scene.SID = sid
-	var rec = Spinlog{
-		SID:    sid,
+	var slid = core.SpinCounter.Inc()
+	scene.SLID = slid
+	var rec = core.Spinlog{
+		SLID:   slid,
 		GID:    arg.GID,
 		MRTP:   mrtp,
 		Gain:   game.GetGain(),
@@ -367,15 +399,16 @@ func ApiSlotSpin(c *gin.Context) {
 	}
 
 	if Cfg.UseSpinLog {
-		go func() {
-			if err = SpinBuf.Put(cfg.XormSpinlog, rec); err != nil {
+		core.XormWG.Go(func() (err error) {
+			if _, err = core.SpinBuf.Put(rec); err != nil {
 				cfg.Errorf("can not write to spin log: %s", err.Error())
 			}
-		}()
+			return
+		})
 	}
 
 	// prepare result
-	ret.SID = sid
+	ret.SLID = slid
 	ret.Game = game
 	ret.Wins = wins
 	ret.Wallet = props.Wallet
@@ -398,7 +431,7 @@ func ApiSlotDoubleup(c *gin.Context) {
 	}
 	var ret struct {
 		XMLName xml.Name `json:"-" yaml:"-" xml:"ret"`
-		ID      uint64   `json:"id" yaml:"id" xml:"id,attr"`
+		MLID    uint64   `json:"mlid" yaml:"mlid" xml:"mlid,attr"`
 		Win     bool     `json:"win" yaml:"win" xml:"win"`
 		Risk    float64  `json:"risk" yaml:"risk" xml:"risk"`
 		Gain    float64  `json:"gain" yaml:"gain" xml:"gain"`
@@ -410,8 +443,8 @@ func ApiSlotDoubleup(c *gin.Context) {
 		return
 	}
 
-	var scene *Scene
-	if scene, err = GetScene(arg.GID); err != nil {
+	var scene *core.Scene
+	if scene, err = core.GetScene(arg.GID); err != nil {
 		Ret404(c, AEC_slot_doubleup_noscene, err)
 		return
 	}
@@ -421,26 +454,26 @@ func ApiSlotDoubleup(c *gin.Context) {
 		return
 	}
 
-	var club *Club
-	if club, ok = Clubs.Get(scene.CID); !ok {
+	var club *core.Club
+	if club, ok = core.Clubs.Get(scene.CID); !ok {
 		Ret500(c, AEC_slot_doubleup_noclub, ErrNoClub)
 		return
 	}
 
-	var user *User
-	if user, ok = Users.Get(scene.UID); !ok {
+	var user *core.User
+	if user, ok = core.Users.Get(scene.UID); !ok {
 		Ret500(c, AEC_slot_doubleup_nouser, ErrNoUser)
 		return
 	}
 
-	var admin, al = MustAdmin(c, scene.CID)
-	if admin.UID != scene.UID && al&ALdealer == 0 {
+	var admin, al = core.MustAdmin(c, scene.CID)
+	if admin.UID != scene.UID && al&core.ALdealer == 0 {
 		Ret403(c, AEC_slot_doubleup_noaccess, ErrNoAccess)
 		return
 	}
 
-	var props *Props
-	if props, ok = user.props.Get(scene.CID); !ok {
+	var props *core.Props
+	if props, ok = user.GetProps(scene.CID); !ok {
 		Ret500(c, AEC_slot_doubleup_noprops, ErrNoProps)
 		return
 	}
@@ -456,12 +489,12 @@ func ApiSlotDoubleup(c *gin.Context) {
 	}
 
 	var bank = club.Bank()
-	var mrtp = GetRTP(user, club)
+	var mrtp = core.GetRTP(user, club)
 
 	var win bool       // true on double up is win
 	var upgain float64 // gain by double up
 	if bank >= risk*arg.Mult {
-		var r = rand.Float64()
+		var r = slot.CCRNG.Float64()
 		var side = 1 / arg.Mult * mrtp / 100
 		if r < side {
 			win = true
@@ -473,8 +506,11 @@ func ApiSlotDoubleup(c *gin.Context) {
 
 	// write gain and total bet as transaction
 	if Cfg.ClubUpdateBuffer > 1 {
-		go BankBat[scene.CID].Put(cfg.XormStorage, scene.UID, debit)
-	} else if err = BankBat[scene.CID].Put(cfg.XormStorage, scene.UID, debit); err != nil {
+		core.XormWG.Go(func() (err error) {
+			_, err = core.BankBuf[scene.CID].AddYield(scene.UID, debit)
+			return
+		})
+	} else if _, err = core.BankBuf[scene.CID].AddYield(scene.UID, debit); err != nil {
 		Ret500(c, AEC_slot_doubleup_sqlbank, err)
 		return
 	}
@@ -486,11 +522,11 @@ func ApiSlotDoubleup(c *gin.Context) {
 	game.SetGain(newgain)
 
 	// write doubleup result to log and get spin ID
-	var id = MultCounter.Inc()
+	var mlid = core.MultCounter.Inc()
 	if Cfg.UseSpinLog {
-		go func() {
-			var rec = Multlog{
-				ID:     id,
+		core.XormWG.Go(func() (err error) {
+			var rec = core.Multlog{
+				MLID:   mlid,
 				GID:    arg.GID,
 				MRTP:   mrtp,
 				Mult:   arg.Mult,
@@ -499,14 +535,15 @@ func ApiSlotDoubleup(c *gin.Context) {
 				Gain:   newgain,
 				Wallet: props.Wallet,
 			}
-			if err = MultBuf.Put(cfg.XormSpinlog, rec); err != nil {
+			if _, err = core.MultBuf.Put(rec); err != nil {
 				cfg.Errorf("can not write to mult log: %s", err.Error())
 			}
-		}()
+			return
+		})
 	}
 
 	// prepare result
-	ret.ID = id
+	ret.MLID = mlid
 	ret.Win = win
 	ret.Risk = risk
 	ret.Gain = newgain
@@ -528,8 +565,8 @@ func ApiSlotCollect(c *gin.Context) {
 		return
 	}
 
-	var scene *Scene
-	if scene, err = GetScene(arg.GID); err != nil {
+	var scene *core.Scene
+	if scene, err = core.GetScene(arg.GID); err != nil {
 		Ret404(c, AEC_slot_collect_noscene, err)
 		return
 	}
@@ -539,8 +576,8 @@ func ApiSlotCollect(c *gin.Context) {
 		return
 	}
 
-	var admin, al = MustAdmin(c, scene.CID)
-	if admin.UID != scene.UID && al&ALdealer == 0 {
+	var admin, al = core.MustAdmin(c, scene.CID)
+	if admin.UID != scene.UID && al&core.ALdealer == 0 {
 		Ret403(c, AEC_slot_collect_noaccess, ErrNoAccess)
 		return
 	}

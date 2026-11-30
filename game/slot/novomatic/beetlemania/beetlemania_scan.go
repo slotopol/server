@@ -10,8 +10,8 @@ import (
 )
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
-	var s = slot.NewStatGeneric(sn, 5)
 	var g = NewGame(sp.Sel)
+	var s = slot.NewSnapFlat(sn, 5).SetCost(g.Cost())
 	var r3 = g.GetReels(sp.MRTP)[2]
 	// custom parsheet
 	var njb float64
@@ -21,27 +21,27 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		}
 	}
 	var Pjb = njb * 3 / float64(len(r3))
-	var cost = g.Cost()
 	const L = 10.0
 	var calc = func(w io.Writer) (float64, float64) {
-		var µ, Dsym = s.EvD(cost)
-		var Pfg = s.FGQ()
+		var N = s.Count()
+		var µ, Dsym = slot.EvD(s)
+		var HRfg = s.Cfg() / N
 		var p = Pjb
 		var mjb = (math.Pow(1+p, L) - 1) / p
 		var md = math.Pow(1+3*p, L)
 		var Wavg = µ * mjb
-		var rtp = µ + Pfg*Wavg
+		var rtp = µ + HRfg*Wavg
 		var Vbon = L*L*µ*µ*(md-math.Pow(1+p, 2*L)) + md*L*Dsym
-		var D = Dsym + Pfg*(Vbon+(Wavg-µ)*(Wavg-µ))
+		var D = Dsym + HRfg*(Vbon+(Wavg-µ)*(Wavg-µ))
 		if sp.IsMain() {
 			fmt.Fprintf(w, "symbols: µ = %.8g%%, sigma(sym) = %.6g\n", µ*100, math.Sqrt(Dsym))
+			fmt.Fprintf(w, "free: HRfg = 1/%.5g\n", 1/HRfg)
 			fmt.Fprintf(w, "jazzbee: HRjb = 1/%.5g, mjb = %.5g\n", 1/p, mjb)
-			fmt.Fprintf(w, "free games: HRfg = 1/%.5g\n", 1/Pfg)
 			fmt.Fprintf(w, "average bonus win: Wavg = %.5g\n", Wavg)
-			fmt.Fprintf(w, "RTP = %.5g(sym) + %.5g*%.5g(fg) = %.8g%%\n", µ*100, Pfg, Wavg*100, rtp*100)
+			fmt.Fprintf(w, "RTP = %.5g(sym) + %.5g*%.5g(fg) = %.8g%%\n", µ*100, HRfg, Wavg*100, rtp*100)
 		}
 		slot.Print_all(w, sp, s, rtp, D)
 		return rtp, D
 	}
-	return slot.ScanReelsCommon(ctx, sp, s, g, calc)
+	return slot.ScanReels(ctx, sp, s, g, calc)
 }

@@ -77,34 +77,34 @@ cd server
 go mod download
 ```
 
-* Next, build the project with some of build-script at `task` directory. If you are working on Windows, run the `task\build-win-x64.cmd` script in the command prompt or `task/build-win-x64.sh` in Git Bash. On Linux, use `./task/build-linux-x64.sh`.
+* Next, build the project with some of build-script at `task` directory. If you are working on Windows, run the `task\build-win-x64.cmd` script in the command prompt or `task/build-win-x64.sh` in Git Bash. On Linux, use `./task/build-linux-x64.sh`. To build app with debug information for current platform use `task/build-debug.sh`.
 
 Then web-service can be started:
 
 ```sh
-slot_win_x64 -vv web
+slot_debug -vv web
 ```
 
 The [list of all](docs/list-all.md) provided games can be obtained by command:
 
 ```sh
-slot_win_x64 list
+slot_debug list
 ```
 
 To find out the list of available RTPs can be with command like this
 
 ```sh
-slot_win_x64 list -i megajack --rtp
+slot_debug list -i megajack --rtp
 ```
 
-See `slot_win_x64 list -h` with full list of available command line parameters for list-command with filters.
+See `slot_debug list -h` with full list of available command line parameters for list-command with filters.
 
 ## How to test
 
 To calculate nearest precise RTP to given value for any game on embedded reels, you can use the command like
 
 ```sh
-slot_win_x64 scan -g=ctinteractive/luckydollar -r=95.0
+slot_debug scan -g=ctinteractive/luckydollar -r=95.0
 ```
 
 Some games algorithms contains Lua-scripts with mathematical RTP calculation without full reels brute force, and returns result on a fly.
@@ -112,7 +112,7 @@ Some games algorithms contains Lua-scripts with mathematical RTP calculation wit
 You can provide your own reels sets for any game at external yaml-file with same data structure as it in the sources by command
 
 ```sh
-slot_win_x64 -f=/some/path/reeldev.yaml web
+slot_debug -f=/some/path/reeldev.yaml web
 ```
 
 To test gameplay workflow, build [bot](https://github.com/slotopol/bot) as it described, and run some scripts at `script` folder of project. See [readme](https://github.com/slotopol/bot/blob/main/README.md) for details.
@@ -121,7 +121,7 @@ To test gameplay workflow, build [bot](https://github.com/slotopol/bot) as it de
 
 **Database.** Service instance oriented on monopoly usage of it's database. It reads necessary database tables on start and avoids any `select` requests at all. Then it stores to database only changes and new data (`update` & `insert`). Those queries are buffered across API endpoints calls to increase performance with database conversations.
 
-It can be used embedded *sqlite* database engine, or *MySQL*, or *PostgreSQL* databases, its configured at `slot-app.yaml` settings file, and by default sqlite is used. Embedded sqlite engine useful for instance started on portable storage, such as flash drive or external SSD, and can serve small sets of players, 50-500 players at the same time. For big number of players it can be used dedicated server with MySQL or PostgreSQL on fast hosted disk.
+It can be used embedded *sqlite* database engine, or *MySQL*, or *PostgreSQL* databases, its configured at `slot-config.yaml` settings file, and by default sqlite is used. Embedded sqlite engine useful for instance started on portable storage, such as flash drive or external SSD, and can serve small sets of players, 50-500 players at the same time. For big number of players it can be used dedicated server with MySQL or PostgreSQL on fast hosted disk.
 
 **Clubs.** There is can be served several clubs. Each club have its own undepended bank, jackpot fund with rate to this fund from spins, and deposit. Bank of club is current balance of club to which arrives coins from users spins, and from which they gets a wins. There is exist linkage of users wins to bank: if bank have not enough coins to pay the win during users spins, this win combination will be skipped. Deposit of club does not used in games, it can be useful to transfer the coins from bank to fix the yield.
 
@@ -129,31 +129,38 @@ It can be used embedded *sqlite* database engine, or *MySQL*, or *PostgreSQL* da
 
 Each user can play several games at the same time. Each started game have game ID related to user ID and club ID. Any game actions ties to game ID.
 
+Key libraries used in the project:
+
+* [Gin](https://gin-gonic.com/) web framework.
+* [XORM](https://xorm.io/) to connect MySQL or PostgreSQL database.
+* [cobra](github.com/spf13/cobra) & [viper](github.com/spf13/viper) for CLI and configuration.
+
 ## Mathematics of Slots
 
 Built-in reels scanner helps to get parsheet with math description. There is two key parameters for reels: expectation value and standard deviation. Expectation value presented as RTP (Return To Player) value in percentages, and shows payout for unlimited long series of spins. Standard deviation helps to evaluate RTP spread for limited series, point of convergence, bankroll for user for any case, bankroll for house.
 
-Let's examine the scan output values ​​using an example of `Gonzo's Quest` slot.
+Let's examine the scan output values ​​using an example of `Gonzo's Quest` slot. *See [Mathematical Model: Single-Reel Set with Recursive Free Spins](https://github.com/slotopol/server/wiki/sole-reel-recursive) on project's wiki.*
 
 ```txt
-$ slot_debug.exe scan -g=netent/gonzosquest -r=95 --full
+$ slot_debug scan -g=netent/gonzosquest -r=95 --full
 selected 20 lines
-completed 100% (50722560), time spent 6.586422175s
+completed 100% (50722560), time spent 9.2519868s
 
 reels lengths [34, 37, 35, 36, 32], total reshuffles 50722560
-symbols: µ = 90.41822%, sigma(sym) = 5.72795
-free: HRfg = 1/564.49, q = 0.017715, sq = 1/(1-q) = 1.018
-RTP = 90.418(sym) + 0.017715*276.15(fg) = 95.310212%
-sigma = 6.17553, VI[95%] = 12.1038 (Medium-High)
-CI[95%] = 66610, bankroll[CI] = 6247.72
+base: µ = 90.41822%, sigma(base) = 5.72795
+free: HRfg = 1/564.49, E[K] = 0.017715, q = 0.018035
+RTP = 90.418*(1 + 0.018035*3) = 95.310212%
+sigma = 6.41938, VI[95%] = 12.5818 (Medium-High)
+for casino: Nmax[95%] = 12673, bankroll[Nmax] = 594.33057
+for player: CI[95%] = 4Nmax = 50691, bankroll[CI] = 4754.6446
 
 RTP spread for spins number with confidence 95%:
-    1000: 57.03% ... 133.59%
-   10000: 83.21% ... 107.41%
-   66610: 90.62% ... 100.00%
-  100000: 91.48% ... 99.14%
- 1000000: 94.10% ... 96.52%
-10000000: 94.93% ... 95.69%
+    1000: 55.52% ... 135.10%
+   10000: 82.73% ... 107.89%
+   71974: 90.62% ... 100.00%
+  100000: 91.33% ... 99.29%
+ 1000000: 94.05% ... 96.57%
+10000000: 94.91% ... 95.71%
 
 cascade metrics:
 N[1] = 17002368, Ec1 = Kf1 = 1/2.9833
@@ -163,7 +170,16 @@ N[4] = 284544, Ec4 = 1/178.26, Kf4 = 1/3.4251
 N[5] = 62208, Ec5 = 1/815.37, Kf5 = 1/4.5741
 N[6] = 12672, Ec6 = 1/4002.7, Kf6 = 1/4.9091
 N[7] = 3456, Ec7 = 1/14677, Kf7 = 1/3.6667
-Mcascade = 1.8768, ACL = 1.3153, Kfading = 1/3.9376, Ncascmax = 8
+Mcascade = 1.8768, ACL = 1.3153, Kfading = 1/3.9376, Ncascmax = 7
+
+payout distribution buckets:
+     interval     hit-rate  rate%  rtp%
+   0 <dead spin>: 1/1.5025,     0     0
+  1x <lower bet>: 1/4.7174,  9.42  8.98
+  5x <small win>: 1/11.651, 22.77 21.70
+ 20x <midst win>: 1/34.106, 30.83 29.38
+100x < big win >: 1/152.50, 24.50 23.35
+mega <super win>: 1/1337.9, 12.48 11.90
 
 symbols contribution to payouts:
 sym rate%  rtp% |     1     2     3     4     5
@@ -187,6 +203,9 @@ cfn rate%  rtp%
  5:  0.16  0.15
  6:  0.03  0.02
  7:     0     0
+
+feature buy:
+<L> = 10, <Wtr> = 17.397, Wfg = 45.011, Cbuy = 47.226
 ```
 
 Here output means:
@@ -195,21 +214,36 @@ Here output means:
 
 * `sigma(sym)` is standard deviation by plain pays, calculated as $Q/N - µ^2$, where $Q$ - sum of squares on all pays by every spin. This value shows standard deviation on a "clean" reels, it is not final value.
 
-* $q = C_{fs}/N$, where $C_{fs}$ is sum of all wined free spins.
+* `HRfg` = $C_{fg} / N$ is free games hit rate, shows mathematical expectation of hit that starts series of free spins. Means how many spins to wait before free games hit.
 
-* $sq = \frac{1}{1-q}$ sum of an infinite decreasing geometric progression, multiplier to get RTP on recursive free spins.
+* `E[K]` = $C_{fs} / N$ - expected initial free spins per spin, where $C_{fs}$ is sum of all wined free spins.
 
-* `HRfg` is free games hit rate, shows mathematical expectation of hit that starts series of free spins. Means how many spins to wait before free games hit.
+* `q` = $E[K] / (1 - E[K])$, - ratio of total free spins to paid spins (sum of an infinite decreasing geometric progression, converging under E[K] < 1).
 
 * `RTP` and `sigma` - final key parameters of reels.
 
-* `VI[95%]` - volatility on one spin with confidence 95%, expression $\frac{VI}{\sqrt{N}}$ helps to get the spread for series of $N$ spins.
+* `VI[95%]` - volatility on one spin with confidence 95%, expression $\frac{VI}{\sqrt{N}}$ helps to get the spread for series of $N$ spins. (See [PAR sheet metrics](https://github.com/slotopol/server/wiki/parsheet-metrics) on wiki)
+
+* `Nmax[95%]` - point of maximum risk for the casino. Note: at the point of maximum casino risk, $N_{\max}$, the ratio of the player’s required bankroll to the casino’s maximum bankroll is a strict mathematical constant, equal to exactly 3:1.
+
+* `bankroll[Nmax]` - bankroll to provide coverage at the point of maximum risk for the casino.
 
 * `CI[95%]` - index of convergence, the point at which variance does not cover the loss in expected value. Player will never been in profit after this point with confidence 95%. After this point house gets clean yield.
 
 * `bankroll[CI]` - bankroll for player to get point of convergence. There is no mathematical reason for him to keep balance greater.
 
-* `RTP spread` is the table with RTP intervals for different $N$ values. High volatility increases spread, and moves far away point of convergence.
+* `payout distribution buckets` - histogram of the distribution of winnings across bet-multiplier buckets with intervals:
+
+  1) $0$ (dead spin)
+  2) $(0, 1\times]$ (lower bet)
+  3) $(1\times, 5\times]$ (small win)
+  4) $(5\times, 20\times]$ (middle win)
+  5) $(20\times, 100\times]$ (big win)
+  6) $> 100\times$ (mega / super win)
+
+  `hit-rate` parameter indicates how frequently a win occurs within this interval, `rate` column is share of payout, `rtp` column is share of RTP.
+
+* `RTP spread` is the table with RTP intervals for different $N$ values. High volatility increases spread, and moves far away point of convergence. The CI for the spread is taken for a two-sided interval, and this point requires ~42% more spins than CI for one side.
 
 * `N[1]`, `N[2]` ... - number of cascade falls #1, #2, etc in scanning pool.
 
@@ -228,6 +262,18 @@ Here output means:
 * `symbols contribution` - shows the average contribution of each symbol to the payouts. `rate` column is share of payout, `rtp` column is share of RTP. At right side shares of symbols to payout by combinations lengths. This table shows how reels are balanced by payout.
 
 * `cascades contribution` - shows the average contribution of each cascade fall to the payout.
+
+* `Cbuy` - cost of "Feature Buy" for current RTP. Shows minimum sum that player should pay to buy trigger spin that starts random free spins feature. Where `<L>` is average length of start free spins serie on trigger spin, `<Wtr>` is average payout of trigger spin, `Wfg` is average payout for free spins bonus, Cbuy = Wfg/RTP. (See [math description](https://github.com/slotopol/server/wiki/bonus-buy) on wiki)
+
+## Security ensuring
+
+For using server on open Internet it is highly recommended to change default security keys at the configuration file [slot-config.yaml](appdata/slot-config.yaml) (or by environment variables):
+
+* *Access* and *Refresh* keys to sign authorization tokens, they could be found at `authentication` section of config file, or it could be set by `SLOTOPOL_ACCESSKEY` and `SLOTOPOL_REFRESHKEY` environment variables. It can be any random UTF8-string not less than 32 bytes.
+
+* *[Brevo API key](https://app.brevo.com/settings/keys/api)* for user account activation by activation-code sent to user email, set it at `activation.brevo-api-key` config point, or by `SLOTOPOL_BREVOAPIKEY` environment variable. You can switch off activation ability by `use-activation` field of config.
+
+* Change passwords for initial accounts at [slot-dbinit.sql](appdata/slot-dbinit.sql), `user.secret` fields. You can remove those accounts at all, but remember that there is should be at less than 1 admin to manage server by API.
 
 ## How to use HTTP API
 
@@ -265,17 +311,17 @@ To get filtered list of games can be used call like
 curl -X GET localhost:8080/game/list?inc=megajack+ct
 ```
 
-Where `inc` contains space separated list of filters like in `list` command line parameters, see `slot_win_x64 list -h` for details.
+Where `inc` contains space separated list of filters like in `list` command line parameters, see `slot_debug list -h` for details.
 
 `/servinfo` and `/memusage`, `/signis`, `/sendcode`, `/activate`, `/signup` and `/signin` endpoints also does not expects authorization.
 
 ### Authorization
 
-There is supported basic authorization and bearer authorization (with JWT-tokens). Authorization data can be provided by 4 ways: in header `Authorization`, at query parameters, at cookies, and at post form.
+There is supported basic authorization and bearer authorization (with JWT-tokens and sessions). Basic authorization is switched off at settings by default. Authorization data can be provided by 4 ways: in header `Authorization`, at query parameters, at cookies, and at post form.
 
-**Basic** expects credentials pair `email:password` encoded in unpadded base64 encoding for URL (see RFC 4648).
+**Bearer** works with two HS256 JWT tokens - access token and refresh token. Access token should be provided in all cases except `/token` endpoint call. When access-token expires, it should be renovated by this call with provided refresh token.
 
-**Bearer** works with two HS256 JWT tokens - access token and refresh token. Access token should be provided in all cases except `refresh` call. When access-token expires, it should be replaced to refresh-token for refresh-call.
+**Basic** expects credentials pair `email:password` encoded in unpadded base64 encoding for URL (see RFC 4648). Optional method, switched off at settings by default.
 
 In `/signin` call password can be given by two ways:
 
@@ -287,15 +333,36 @@ In second case it should be string in field `sigtime` with current time formatte
 * Sign-in, and use token from response with any followed calls.
 
 ```sh
-curl -H "Content-Type: application/json" -d '{"email":"player@example.org","secret":"iVI05M"}' -X POST localhost:8080/signin
+curl -X POST localhost:8080/signin \
+  -H "Content-Type: application/json" \
+  -d '{"email":"player@example.org","secret":"iVI05M"}'
 ```
 
-You can use token `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzbG90b3BvbCIsImV4cCI6NDg2NzQ0NzYxNywibmJmIjoxNzA2NjQ3NjE3LCJ1aWQiOjN9.6g2Hig9ErG8IbvzkPppry5F8HJsMunZPwuQzmetGh4c` for test purpose, it given for user with UID=3 on 100 years. Replace `{{token}}` at samples below to this value.
-
-* When your access token expires (you can get response with 401 status code), use refresh-call with refresh-token to get new tokens pair.
+You can use token
 
 ```sh
-curl -H "Content-Type: application/json" -H "Authorization: Bearer {{token}}" -X GET localhost:8080/refresh
+TOKEN="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzbG90b3BvbCIsInN1YiI6IjMiLCJleHAiOjQ5NDg5NTk2MDAsIm5iZiI6MTc5MzE5OTYwMCwic2lkIjoxfQ.SBj9zW4nSzC7mwqx7PrG5n1nf1HwJqnYxq1-80NdZ0Y"
+```
+
+for test purpose, it given for user with UID=3 on 100 years. Tip: you can generate same token by call
+
+```sh
+go run ./task/jwtgen -s=1 -u=3 -n="2026-10-28 15:00:00" -t=876600h
+```
+
+* When your access token expires (you can get response with 401 status code), use refresh-call with refresh-token to get new tokens pair. This call can be not authorized.
+
+```sh
+curl -X POST localhost:8080/token \
+  -H "Content-Type: application/json" \
+  -d '{"refrsh":"$REFRESH"}'
+```
+
+To test authorization you can use special authorized ping:
+
+```sh
+curl -i localhost:8080/authping \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 ### Create and play the game
@@ -303,7 +370,10 @@ curl -H "Content-Type: application/json" -H "Authorization: Bearer {{token}}" -X
 * Create new game. GID received at response will be used at all calls for access to this game instance. Also you will get initial game state, and user balance at this club.
 
 ```sh
-curl -H "Content-Type: application/json" -H "Authorization: Bearer {{token}}" -d '{"cid":1,"uid":3,"alias":"Novomatic/Joker Dolphin"}' -X POST localhost:8080/game/new
+curl -X POST localhost:8080/game/new \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"cid":1,"uid":3,"alias":"Novomatic/Joker Dolphin"}'
 ```
 
 Endpoint receives `alias` identifier to game that represents as concatenation of provider name and game name with slash. For example, `NetEnt/Tiki Wonders`. Whole list of all supported games can be obtained by [list](docs/list-all.md) command. Identifier turns to lowercase without spaces.
@@ -311,13 +381,19 @@ Endpoint receives `alias` identifier to game that represents as concatenation of
 * Change number of selected bet lines.
 
 ```sh
-curl -H "Content-Type: application/json" -H "Authorization: Bearer {{token}}" -d '{"gid":1,"sel":5}' -X POST localhost:8080/slot/sel/set
+curl -X POST localhost:8080/slot/sel/set \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"gid":1,"sel":5}'
 ```
 
-* Make a spin. Spin returns `sid` - spin ID, by this ID it can be found at the log; `grid` with new symbols after spin; `wins` with list of win on each line if it was; `fs` - free spins remained; `gain` - total gain after spin, that can be gambled on double up; `wallet` - user balance after spin with won coins.
+* Make a spin. Spin returns `slid` - spin log ID, by this ID it can be found at the log; `grid` with new symbols after spin; `wins` with list of win on each line if it was; `fs` - free spins remained; `gain` - total gain after spin, that can be gambled on double up; `wallet` - user balance after spin with won coins.
 
 ```sh
-curl -H "Content-Type: application/json" -H "Authorization: Bearer {{token}}" -d '{"gid":1}' -X POST localhost:8080/slot/spin
+curl -X POST localhost:8080/slot/spin \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"gid":1}'
 ```
 
 At parameters can be also given new bet value and number of selected lines, if there is no free spins now. So, data at the query can be seen such as `{"gid":1,"bet":2,"sel":5}`. Its can be useful for conversations only by spin-queries.
@@ -325,19 +401,28 @@ At parameters can be also given new bet value and number of selected lines, if t
 * Double-up. If presents `gain` after spin, it can be multiplied by gamble. `mult` at argument is multiplier, and it will be `2` for red-black cards game. Returned `gain` will be multiplied on win, and zero on lose. `wallet` represents new balance of user.
 
 ```sh
-curl -H "Content-Type: application/json" -H "Authorization: Bearer {{token}}" -d '{"gid":1,"mult":2}' -X POST localhost:8080/slot/doubleup
+curl -X POST localhost:8080/slot/doubleup \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"gid":1,"mult":2}'
 ```
 
 * Collect the gain. After win on spin, or after double-up gain can be collected. In most cases it will be collected automatically on new spin.
 
 ```sh
-curl -H "Content-Type: application/json" -H "Authorization: Bearer {{token}}" -d '{"gid":1}' -X POST localhost:8080/slot/collect
+curl -X POST localhost:8080/slot/collect \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"gid":1}'
 ```
 
 * Get information about opened game. Recivies GID. Response has game name, game state, last spin ID, user ID, club ID, and user balance at this club.
 
 ```sh
-curl -H "Content-Type: application/json" -H "Authorization: Bearer {{token}}" -d '{"gid":1}' -X POST localhost:8080/game/info
+curl -X POST localhost:8080/game/info \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"gid":1}'
 ```
 
 ### Work with user account
@@ -351,7 +436,9 @@ curl -X GET localhost:8080/signis?email=rob@example.org
 * Register new user. E-mail and secret key (password) are expected, name can be omitted. Receives user ID on success.
 
 ```sh
-curl -H "Content-Type: application/json" -d '{"email":"rob@example.org","secret":"LtpkAr","name":"rob"}' -X POST localhost:8080/signup
+curl -X POST localhost:8080/signup \
+  -H "Content-Type: application/json" \
+  -d '{"email":"rob@example.org","secret":"LtpkAr","name":"rob"}'
 ```
 
 After registration new user account expects account activation by code sent to user email. Activation can be done by `/activate` endpoint call. If registration of new user was done with admin token, this new user account does not expects activation.
@@ -375,19 +462,28 @@ Instead `uid` parameter with user identifier can be used user `email`.
 * Rename user.
 
 ```sh
-curl -H "Content-Type: application/json" -H "Authorization: Bearer {{token}}" -d '{"uid":3,"name":"erigone"}' -X POST localhost:8080/user/rename
+curl -X POST localhost:8080/user/rename \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"uid":3,"name":"erigone"}'
 ```
 
 * Change secret key.
 
 ```sh
-curl -H "Content-Type: application/json" -H "Authorization: Bearer {{token}}" -d '{"uid":3,"oldsecret":"iVI05M","newsecret":"pGjKsd"}' -X POST localhost:8080/user/secret
+curl -X POST localhost:8080/user/secret \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"uid":3,"oldsecret":"iVI05M","newsecret":"pGjKsd"}'
 ```
 
 * Delete user. Delete-call removes account from database, move all remained user's coins to deposit, and removes all users games from database.
 
 ```sh
-curl -H "Content-Type: application/json" -H "Authorization: Bearer {{token}}" -d '{"uid":3,"secret":"iVI05M"}' -X POST localhost:8080/user/delete
+curl -X POST localhost:8080/user/delete \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"uid":3,"secret":"iVI05M"}'
 ```
 
 ---
