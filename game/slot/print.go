@@ -27,7 +27,7 @@ func Print_delta(w io.Writer, sp *ScanPar, ss MathSimulator, µ, D float64) {
 	fmt.Fprintf(w, "Δ[%.4g%%] = %.4g%%, {%.8g...%.8g}\n", sp.Conf*100, Δ*100, (µ-Δ)*100, (µ+Δ)*100)
 }
 
-func Print_vi(w io.Writer, sp *ScanPar, D float64) {
+func Print_vi(w io.Writer, sp *ScanPar, µ, D float64) {
 	if !sp.IsVI() {
 		return
 	}
@@ -37,7 +37,8 @@ func Print_vi(w io.Writer, sp *ScanPar, D float64) {
 	}
 	var sigma = math.Sqrt(D)
 	var vi = game.Ztwo(sp.Conf) * sigma
-	fmt.Fprintf(w, "sigma = %.6g, VI[%.4g%%] = %.6g (%s)\n", sigma, sp.Conf*100, vi, game.VIname5[game.VIclass5(sigma)])
+	var cv = sigma / µ
+	fmt.Fprintf(w, "sigma = %.6g, CV = %.6g, VI[%.4g%%] = %.6g (%s)\n", sigma, cv, sp.Conf*100, vi, game.VIname5[game.VIclass5(sigma)])
 }
 
 func Print_ci(w io.Writer, sp *ScanPar, µ, D float64) {
@@ -94,22 +95,25 @@ func Print_casc_metrics(w io.Writer, sp *ScanPar, ss *StatSnap) {
 	fmt.Fprintln(w)
 	fmt.Fprintf(w, "cascade metrics:\n")
 	var N = ss.Count()
-	var Nc = float64(ss.A[1].N) // current number
-	fmt.Fprintf(w, "N[1] = %.10g, Ec1 = Kf1 = 1/%.5g\n", Nc, N/Nc)
+	var Ni = float64(ss.A[1].N) // current number
+	var HRi, Kf = Ni / N, Ni / N
+	fmt.Fprintf(w, "N[1] = %.10g, HR[1] = Kf1 = 1/%.5g\n", Ni, 1/HRi)
 	var Np float64 // previous number
 	for cfn := 2; cfn < len(ss.A); cfn++ {
-		Np = Nc
-		Nc = float64(ss.A[cfn].N)
-		if Nc == 0 {
+		Np = Ni
+		Ni = float64(ss.A[cfn].N)
+		if Ni == 0 {
 			break
 		}
-		if N/Nc < 1e5 {
-			fmt.Fprintf(w, "N[%d] = %.10g, Ec%d = 1/%.5g, Kf%d = 1/%.5g\n", cfn, Nc, cfn, N/Nc, cfn, Np/Nc)
+		HRi, Kf = Ni/N, Ni/Np
+		if 1/HRi < 1e5 {
+			fmt.Fprintf(w, "N[%d] = %.10g, HR[%d] = 1/%.5g, Kf%d = 1/%.5g\n", cfn, Ni, cfn, 1/HRi, cfn, 1/Kf)
 		} else {
-			fmt.Fprintf(w, "N[%d] = %.10g, Ec%d = 1/%d, Kf%d = 1/%.5g\n", cfn, Nc, cfn, int(N/Nc), cfn, Np/Nc)
+			fmt.Fprintf(w, "N[%d] = %.10g, HR[%d] = 1/%d, Kf%d = 1/%.5g\n", cfn, Ni, cfn, int(1/HRi), cfn, 1/Kf)
 		}
 	}
-	fmt.Fprintf(w, "Mcascade = %.5g, ACL = %.5g, Kfading = 1/%.5g, Ncascmax = %d\n", ss.Mcascade(), ss.ACL(), ss.Kfading(), ss.Ncascmax())
+	fmt.Fprintf(w, "Mcascade = %.5g, Ncascmax = %d\n", ss.Mcascade(), ss.Ncascmax())
+	fmt.Fprintf(w, "ACL = %.5g, sigma[cm] = %.5g, Kfading = 1/%.5g\n", ss.ACL(), ss.SigmaCasc(), ss.Kfading())
 }
 
 func Print_buckets(w io.Writer, sp *ScanPar, ss *StatSnap, µ float64) {
@@ -124,6 +128,7 @@ func Print_buckets(w io.Writer, sp *ScanPar, ss *StatSnap, µ float64) {
 	var HR3, R3 = float64(ss.Cd[3]) / N, ss.Sd[3] / Σ
 	var HR4, R4 = float64(ss.Cd[4]) / N, ss.Sd[4] / Σ
 	var HR5, R5 = float64(ss.Cd[5]) / N, ss.Sd[5] / Σ
+	var HRwin = float64(ss.Cd[1]+ss.Cd[2]+ss.Cd[3]+ss.Cd[4]+ss.Cd[5]) / N
 	fmt.Fprintln(w)
 	fmt.Fprintf(w, "payout distribution buckets:\n")
 	fmt.Fprintf(w, "     interval     hit-rate  rate%%  rtp%%\n")
@@ -133,6 +138,7 @@ func Print_buckets(w io.Writer, sp *ScanPar, ss *StatSnap, µ float64) {
 	fmt.Fprintf(w, " 20x <midst win>: 1/%#.5g, %s %s\n", 1/HR3, p5f(R3*100), p5f(R3*100*µ))
 	fmt.Fprintf(w, "100x < big win >: 1/%#.5g, %s %s\n", 1/HR4, p5f(R4*100), p5f(R4*100*µ))
 	fmt.Fprintf(w, "mega <super win>: 1/%#.5g, %s %s\n", 1/HR5, p5f(R5*100), p5f(R5*100*µ))
+	fmt.Fprintf(w, "HRwin = 1/%.5g\n", 1/HRwin)
 }
 
 func p5f(p float64) string {
@@ -154,6 +160,7 @@ func Print_symbols_contrib(w io.Writer, sp *ScanPar, ss *StatSnap, µ float64) {
 		fmt.Fprintf(w, " %5d", x+1)
 	}
 	fmt.Fprintf(w, "\n")
+	var ln = []float64{}
 	var sum = ss.SumPays()
 	for sym, pays := range ss.A[0].S {
 		var cs = ss.SymPays(Sym(sym+1)) / sum
@@ -164,10 +171,20 @@ func Print_symbols_contrib(w io.Writer, sp *ScanPar, ss *StatSnap, µ float64) {
 				cx += ss.A[cfn].S[sym][x]
 			}
 			cx /= sum
+			if x < len(ln) {
+				ln[x] += cx
+			} else {
+				ln = append(ln, cx)
+			}
 			fmt.Fprintf(w, " %s", p5f(cx*100))
 		}
 		fmt.Fprintf(w, "\n")
 	}
+	fmt.Fprintf(w, " Σ:   100 %s |", p5f(µ*100))
+	for _, cx := range ln {
+		fmt.Fprintf(w, " %s", p5f(cx*100))
+	}
+	fmt.Fprintf(w, "\n")
 }
 
 func Print_falls_contrib(w io.Writer, sp *ScanPar, ss *StatSnap, µ float64) {
@@ -207,7 +224,7 @@ func Print_raw(w io.Writer, sp *ScanPar, s MathSimulator) {
 // Print_all assembles all print functions of parsheets.
 func Print_all(w io.Writer, sp *ScanPar, s MathSimulator, µ, D float64) {
 	Print_delta(w, sp, s, µ, D)
-	Print_vi(w, sp, D)
+	Print_vi(w, sp, µ, D)
 	Print_ci(w, sp, µ, D)
 	Print_spread(w, sp, µ, D)
 	switch snap := s.(type) {

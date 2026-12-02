@@ -1,6 +1,7 @@
-#!/bin/bash -u
+#!/usr/bin/env bash
 # This script compiles project for Windows amd64.
 # It produces static C-libraries linkage.
+set -euo pipefail
 
 wd=$(realpath -s "$(dirname "$0")/..")
 mkdir -p "$GOPATH/bin/appdata"
@@ -9,10 +10,9 @@ cp -ruv "$wd/appdata/"* "$GOPATH/bin/appdata"
 if [[ -z "${BUILDVERS:-}" ]]; then
   BUILDVERS=$(git describe --tags --always)
 fi
-# See https://tc39.es/ecma262/#sec-date-time-string-format
-# time format acceptable for Date constructors.
+
 if [[ -z "${BUILDTIME:-}" ]]; then
-  BUILDTIME=$(date +'%FT%T.%3NZ')
+  BUILDTIME=$(date +'%FT%T.%3NZ') # date/time in UTC ISO-8601
 fi
 
 go env -w GOOS=windows GOARCH=amd64 CGO_ENABLED=1

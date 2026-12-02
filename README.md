@@ -144,13 +144,13 @@ Let's examine the scan output values ​​using an example of `Gonzo's Quest` s
 ```txt
 $ slot_debug scan -g=netent/gonzosquest -r=95 --full
 selected 20 lines
-completed 100% (50722560), time spent 9.2519868s
+completed 100% (50722560), time spent 8.7824341s
 
 reels lengths [34, 37, 35, 36, 32], total reshuffles 50722560
 base: µ = 90.41822%, sigma(base) = 5.72795
 free: HRfg = 1/564.49, E[K] = 0.017715, q = 0.018035
 RTP = 90.418*(1 + 0.018035*3) = 95.310212%
-sigma = 6.41938, VI[95%] = 12.5818 (Medium-High)
+sigma = 6.41938, CV = 6.73525, VI[95%] = 12.5818 (Medium-High)
 for casino: Nmax[95%] = 12673, bankroll[Nmax] = 594.33057
 for player: CI[95%] = 4Nmax = 50691, bankroll[CI] = 4754.6446
 
@@ -163,14 +163,15 @@ RTP spread for spins number with confidence 95%:
 10000000: 94.91% ... 95.71%
 
 cascade metrics:
-N[1] = 17002368, Ec1 = Kf1 = 1/2.9833
-N[2] = 4022784, Ec2 = 1/12.609, Kf2 = 1/4.2265
-N[3] = 974592, Ec3 = 1/52.045, Kf3 = 1/4.1277
-N[4] = 284544, Ec4 = 1/178.26, Kf4 = 1/3.4251
-N[5] = 62208, Ec5 = 1/815.37, Kf5 = 1/4.5741
-N[6] = 12672, Ec6 = 1/4002.7, Kf6 = 1/4.9091
-N[7] = 3456, Ec7 = 1/14677, Kf7 = 1/3.6667
-Mcascade = 1.8768, ACL = 1.3153, Kfading = 1/3.9376, Ncascmax = 7
+N[1] = 17002368, HR[1] = Kf1 = 1/2.9833
+N[2] = 4022784, HR[2] = 1/12.609, Kf2 = 1/4.2265
+N[3] = 974592, HR[3] = 1/52.045, Kf3 = 1/4.1277
+N[4] = 284544, HR[4] = 1/178.26, Kf4 = 1/3.4251
+N[5] = 62208, HR[5] = 1/815.37, Kf5 = 1/4.5741
+N[6] = 12672, HR[6] = 1/4002.7, Kf6 = 1/4.9091
+N[7] = 3456, HR[7] = 1/14677, Kf7 = 1/3.6667
+Mcascade = 1.8768, Ncascmax = 7
+ACL = 1.3153, sigma[cm] = 0.72716, Kfading = 1/3.9376
 
 payout distribution buckets:
      interval     hit-rate  rate%  rtp%
@@ -180,6 +181,7 @@ payout distribution buckets:
  20x <midst win>: 1/34.106, 30.83 29.38
 100x < big win >: 1/152.50, 24.50 23.35
 mega <super win>: 1/1337.9, 12.48 11.90
+HRwin = 1/2.9902
 
 symbols contribution to payouts:
 sym rate%  rtp% |     1     2     3     4     5
@@ -192,6 +194,7 @@ sym rate%  rtp% |     1     2     3     4     5
  7:  7.63  7.28 |     0     0  4.06  1.65  1.92
  8:  4.95  4.72 |     0     0  2.74  1.02  1.19
  9:  3.14  2.99 |     0     0  1.82  0.61  0.71
+ Σ:   100 95.31 |     0     0 37.20 31.51 31.28
 
 cascades contribution to payouts:
 cfn rate%  rtp%
@@ -214,13 +217,15 @@ Here output means:
 
 * `sigma(sym)` is standard deviation by plain pays, calculated as $Q/N - µ^2$, where $Q$ - sum of squares on all pays by every spin. This value shows standard deviation on a "clean" reels, it is not final value.
 
+* `RTP` and `sigma` - final key parameters of reels.
+
 * `HRfg` = $C_{fg} / N$ is free games hit rate, shows mathematical expectation of hit that starts series of free spins. Means how many spins to wait before free games hit.
 
 * `E[K]` = $C_{fs} / N$ - expected initial free spins per spin, where $C_{fs}$ is sum of all wined free spins.
 
 * `q` = $E[K] / (1 - E[K])$, - ratio of total free spins to paid spins (sum of an infinite decreasing geometric progression, converging under E[K] < 1).
 
-* `RTP` and `sigma` - final key parameters of reels.
+* `CV` - coefficient of variation, $CV = \frac{\sigma}{EV} = \frac{\sqrt{DX}}{EV}$ Useful for comparing two games with different RTPs.
 
 * `VI[95%]` - volatility on one spin with confidence 95%, expression $\frac{VI}{\sqrt{N}}$ helps to get the spread for series of $N$ spins. (See [PAR sheet metrics](https://github.com/slotopol/server/wiki/parsheet-metrics) on wiki)
 
@@ -241,7 +246,7 @@ Here output means:
   5) $(20\times, 100\times]$ (big win)
   6) $> 100\times$ (mega / super win)
 
-  `hit-rate` parameter indicates how frequently a win occurs within this interval, `rate` column is share of payout, `rtp` column is share of RTP.
+  `hit-rate` parameter indicates how frequently a win occurs within this interval, `rate` column is share of payout, `rtp` column is share of RTP. `HRwin` is hit rate of any win spin, and hit rate of dead spins can be get from `<dead spin>` line.
 
 * `RTP spread` is the table with RTP intervals for different $N$ values. High volatility increases spread, and moves far away point of convergence. The CI for the spread is taken for a two-sided interval, and this point requires ~42% more spins than CI for one side.
 
@@ -253,13 +258,15 @@ Here output means:
 
 * `Mcascade` - key parameter for cascade slots, $S_{Σ}/S_1$, where $S_{Σ}$ - sum of pays by all cascades, $S_1$ - pays by 1st cascade fall. It shows how many cascades pays. A high value indicates that the bulk of the payouts comes from cascades, while linear payments are insignificant.
 
+* `Ncascmax` - maximum number of cascade falls by one spin on those reels. Including last fall with no wins.
+
 * `ACL` - Average Cascade Length.
+
+* `sigma[cm]` - standard deviation of cascade number distribution.
 
 * `Kfading` - average coefficient of fading.
 
-* `Ncascmax` - maximum number of cascade falls by one spin on those reels. Including last fall with no wins.
-
-* `symbols contribution` - shows the average contribution of each symbol to the payouts. `rate` column is share of payout, `rtp` column is share of RTP. At right side shares of symbols to payout by combinations lengths. This table shows how reels are balanced by payout.
+* `symbols contribution` - shows the average contribution of each symbol to the payouts. `rate` column is share of payout, `rtp` column is share of RTP. At right side shares of symbols to payout by combinations lengths. This table shows how reels are balanced by symbols payout. `Σ` at the end of table indicates total payout share of RTP by number of symbols combinations.
 
 * `cascades contribution` - shows the average contribution of each cascade fall to the payout.
 

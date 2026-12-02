@@ -1,7 +1,7 @@
 # This workflow will build a golang project
 # For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-go
 
-name: Go
+name: Go CI
 
 on:
   push:
@@ -14,6 +14,7 @@ on:
         description: 'Commit hash to check (leave blank for the latest)'
         required: false
         default: ''
+        type: string
 
 jobs:
 
@@ -32,9 +33,13 @@ jobs:
       uses: actions/setup-go@v7
       with:
         go-version-file: go.mod
+        check-latest: true
 
-    - name: Test
+    - name: Download dependencies
+      run: go mod download
+
+    - name: Run tests
       run: go test -v ./util ./api
 
-    - name: Build
-      run: go build -v .
+    - name: Build binary
+      run: go build -v -trimpath -ldflags="-s -w" .

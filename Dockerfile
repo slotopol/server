@@ -1,5 +1,5 @@
 # Typical usage:
-#   docker build --build-arg "BUILDVERS=$(git describe --tags --always)" --progress=plain --pull --rm -f "Dockerfile" -t schwarzlichtbezirk/slotopol:latest "."
+#   docker build --build-arg "BUILDVERS=$(git describe --tags --always)" --pull --rm -f "Dockerfile" -t schwarzlichtbezirk/slotopol:latest "."
 #   docker run -d -p 8080:8080 schwarzlichtbezirk/slotopol
 
 ##
@@ -8,6 +8,10 @@
 
 # Use image with golang last version as builder.
 FROM golang:1.27-bookworm AS builder
+
+ARG TARGETOS=linux
+ARG TARGETARCH=amd64
+ARG BUILDVERS=unknown
 
 # Make project root folder as current dir.
 WORKDIR /go/src/github.com/slotopol/server
@@ -18,13 +22,12 @@ RUN go mod download
 # Copy all files and subfolders in current state as is.
 COPY . .
 
-# Declare build version to be set at build time. Default value is "unknown" if not set.
-ARG BUILDVERS=unknown
-
 # Set executable rights to all shell-scripts.
 RUN chmod +x ./task/*.sh
 # Compile project for Linux amd64.
-RUN ./task/build-docker.sh
+RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
+    BUILDVERS="${BUILDVERS}" \
+    bash ./task/build-docker.sh /go/bin/slot
 
 ##
 ## Deploy stage
@@ -36,10 +39,12 @@ FROM scratch
 # Copy compiled executable and configuration files to new image destination.
 COPY --from=builder /go/bin /go/bin
 
+ENV HOME=/root
+
 # Open REST listen port.
 EXPOSE 8080
 
 # Run application with full path representation.
 # Without shell to get signal for graceful shutdown.
-ENTRYPOINT ["/go/bin/app"]
+ENTRYPOINT ["/go/bin/slot"]
 CMD ["-vv", "web"]

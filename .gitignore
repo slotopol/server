@@ -11,8 +11,13 @@
 # Test binary, built with `go test -c`
 *.test
 
-# Output of the go coverage tool, specifically when used with LiteIDE
+# Code coverage profiles and other test artifacts
 *.out
+coverage.html
+coverage.txt
+coverage.xml
+*.coverprofile
+profile.cov
 
 # Dependency directories (remove the comment below to include it)
 # vendor/
@@ -27,10 +32,9 @@ go.work.sum
 # git patches
 .patch
 
-# Visual Studio settings
+# Editor/IDE
 .vs/
-
-# Visual Studio Code settings
+.idea/
 .vscode/
 
 # Temporary development files

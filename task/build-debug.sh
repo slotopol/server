@@ -1,39 +1,44 @@
-#!/bin/bash -u
+#!/usr/bin/env bash
 # This script compiles project for default platform with debug information.
 # It produces static C-libraries linkage.
-
-need() {
-  if ! command -v "$1" >/dev/null 2>&1; then
-    echo "missing required command: $1" >&2
-    exit 1
-  fi
-}
-need go
-need git
-
-wd=$(realpath -s "$(dirname "$0")/..")
-mkdir -p "$GOPATH/bin/appdata"
-cp -ruv "$wd/appdata/"* "$GOPATH/bin/appdata"
+set -euo pipefail
 
 if [[ -z "${BUILDVERS:-}" ]]; then
-  BUILDVERS=$(git describe --tags --always)
-fi
-# See https://tc39.es/ecma262/#sec-date-time-string-format
-# time format acceptable for Date constructors.
-if [[ -z "${BUILDTIME:-}" ]]; then
-  BUILDTIME=$(date +'%FT%T.%3NZ')
+  BUILDVERS=$(git describe --tags --always 2>/dev/null || echo "") # try to get build version from git if not set
+  if [[ -z "${BUILDVERS:-}" ]]; then
+    echo "Warning: BUILDVERS is not set and git describe failed. Use --build-arg 'BUILDVERS=\$(git describe --tags --always)'"
+    BUILDVERS="unknown"
+  fi
 fi
 
-go env -w CGO_ENABLED=1
-if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
-  appext=".exe"
-else
-  appext=""
+if [[ -z "${BUILDTIME:-}" ]]; then
+  BUILDTIME=$(date +'%FT%T.%3NZ') # date/time in UTC ISO-8601
 fi
-go build -o "${GOPATH}/bin/slot_debug${appext}" -v \
+
+# Determine output binary path: 1st CLI arg -> OUTPUT env var -> GOPATH/bin
+OUT_PATH="${1:-${OUTPUT:-}}"
+if [[ -z "${OUT_PATH}" ]]; then
+  GOBIN="$(go env GOPATH)/bin"
+  # Determine binary extension (works both natively and for cross-compilation)
+  TARGETOS=$(go env GOOS)
+  if [[ "${TARGETOS}" == "windows" ]]; then
+    APPEXT=".exe"
+  else
+    APPEXT=""
+  fi
+  OUT_PATH="${GOBIN}/slot_debug${APPEXT}"
+fi
+
+# Copy application data
+APPDATA="$(dirname "$OUT_PATH")/appdata"
+mkdir -p "$APPDATA"
+cp -ruv "./appdata/"* "$APPDATA"
+
+go env -w CGO_ENABLED=1
+go build -o "${OUT_PATH}" -v \
   -tags="jsoniter" \
   -buildvcs=false \
   -ldflags="-linkmode external -extldflags -static \
   -X 'github.com/slotopol/server/config.BuildVers=$BUILDVERS' \
   -X 'github.com/slotopol/server/config.BuildTime=$BUILDTIME'" \
-  $wd
+  .

@@ -51,7 +51,7 @@ func Parsheet_affixsimple(w io.Writer, sp *ScanPar, s MathSimulator) (float64, f
 		fmt.Fprintf(w, "RTP = %.8g%%\n", µ*100)
 	}
 	Print_delta(w, sp, s, µ, D)
-	Print_vi(w, sp, D)
+	Print_vi(w, sp, µ, D)
 	Print_ci(w, sp, µ, D)
 	return µ, D
 }
@@ -79,7 +79,7 @@ func Parsheet_affixrecur(w io.Writer, sp *ScanPar, s MathSimulator) (float64, fl
 		}
 	}
 	Print_delta(w, sp, s, EV, DX)
-	Print_vi(w, sp, DX)
+	Print_vi(w, sp, EV, DX)
 	Print_ci(w, sp, EV, DX)
 	return EV, DX
 }
@@ -134,7 +134,7 @@ func Parsheet_affixonce(w io.Writer, sp *ScanPar, s MathSimulator, Lr, Lf float6
 		fmt.Fprintf(w, "RTP = %.5g*(1+%.5g) = %.8g%%\n", µ*100, Pre*Lf/Lr, EV*100)
 	}
 	Print_delta(w, sp, s, EV, DX)
-	Print_vi(w, sp, DX)
+	Print_vi(w, sp, EV, DX)
 	Print_ci(w, sp, EV, DX)
 	return µ, D
 }

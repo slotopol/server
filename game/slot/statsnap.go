@@ -371,13 +371,7 @@ func (ss *StatSnap) SymPays(sym Sym) (sum float64) {
 
 // SumPays returns sum of pays by all symbols and bonuses.
 func (ss *StatSnap) SumPays() (sum float64) {
-	for _, sp := range ss.A {
-		if sp.N == 0 {
-			break
-		}
-		sum += sp.SumPays()
-	}
-	return
+	return ss.Sd[1] + ss.Sd[2] + ss.Sd[3] + ss.Sd[4] + ss.Sd[5]
 }
 
 // CascNum returns number of reshuffles with given cascade number
@@ -402,6 +396,22 @@ func (ss *StatSnap) ACL() float64 {
 		sum += ss.A[i].N
 	}
 	return float64(sum) / float64(ss.A[1].N)
+}
+
+// SigmaCasc returns standard deviation of cascade number distribution.
+func (ss *StatSnap) SigmaCasc() float64 {
+	var s, q float64
+	for cfn, sp := range ss.A {
+		if sp.N == 0 {
+			break
+		}
+		var n = float64(ss.CascNum(cfn))
+		s += float64(cfn) * n
+		q += float64(cfn) * float64(cfn) * n
+	}
+	var N = float64(ss.A[0].N)
+	var µ = s / N
+	return math.Sqrt(q/N - µ*µ)
 }
 
 // Inverse coefficient of fading (C1/Cn)^(1/(n-1)).

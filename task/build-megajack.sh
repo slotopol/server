@@ -1,6 +1,7 @@
-#!/bin/bash -u
+#!/usr/bin/env bash
 # This script compiles project with Megajack games only.
 # It produces static C-libraries linkage.
+set -euo pipefail
 
 wd=$(realpath -s "$(dirname "$0")/..")
 mkdir -p "$GOPATH/bin/appdata"
@@ -9,24 +10,20 @@ cp -ruv "$wd/appdata/"* "$GOPATH/bin/appdata"
 if [[ -z "${BUILDVERS:-}" ]]; then
   BUILDVERS=$(git describe --tags --always)
 fi
-# See https://tc39.es/ecma262/#sec-date-time-string-format
-# time format acceptable for Date constructors.
+
 if [[ -z "${BUILDTIME:-}" ]]; then
-  BUILDTIME=$(date +'%FT%T.%3NZ')
+  BUILDTIME=$(date +'%FT%T.%3NZ') # date/time in UTC ISO-8601
 fi
 
-goos=$(go env GOOS)
-goarch=$(go env GOARCH)
-if [[ "$goarch" == "amd64" ]]; then
-  goarch="x64"
-fi
-if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
-  appext=".exe"
+TARGETOS=$(go env GOOS)
+TARGETARCH=$(go env GOARCH)
+if [[ "${TARGETOS}" == "windows" ]]; then
+  APPEXT=".exe"
 else
-  appext=""
+  APPEXT=""
 fi
 go env -w CGO_ENABLED=1
-go build -o "${GOPATH}/bin/slot_${goos}_${goarch}_megajack${appext}" -v \
+go build -o "${GOPATH}/bin/slot_${TARGETOS}_${TARGETARCH}_megajack${APPEXT}" -v \
   -tags="jsoniter prod megajack" \
   -buildvcs=false \
   -trimpath -ldflags="-w -s -linkmode external -extldflags -static \
