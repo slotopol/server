@@ -67,7 +67,7 @@ func ReporterMC(ctx context.Context, snapch []chan Simulator,
 			_, D = EvD(ss)
 		}
 		var VI = game.Ztwo(sp.Conf) * math.Sqrt(D)
-		N = ss.Count()
+		N = ss.N()
 		ΔRTP = VI / math.Sqrt(N)
 		var tc, tp float64
 		tc = max(float64(sp.Total), lolim)

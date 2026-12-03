@@ -147,12 +147,17 @@ selected 20 lines
 completed 100% (50722560), time spent 8.7824341s
 
 reels lengths [34, 37, 35, 36, 32], total reshuffles 50722560
-base: µ = 90.41822%, sigma(base) = 5.72795
+base: µ = 90.41822%, σ[base] = 5.72795
 free: HRfg = 1/564.49, E[K] = 0.017715, q = 0.018035
 RTP = 90.418*(1 + 0.018035*3) = 95.310212%
-sigma = 6.41938, CV = 6.73525, VI[95%] = 12.5818 (Medium-High)
+σ = 6.41938, CV = 6.73525, VI[95%] = 12.5818 (Medium-High)
 for casino: Nmax[95%] = 12673, bankroll[Nmax] = 594.33057
 for player: CI[95%] = 4Nmax = 50691, bankroll[CI] = 4754.6446
+
+skewness and kurtosis:
+µ3 = 5647.6, µ4 = 1.8208e+06
+γ1 = 21.349, γ2 = 1069.2
+Ncrit[95%] = 1
 
 RTP spread for spins number with confidence 95%:
     1000: 55.52% ... 135.10%
@@ -170,8 +175,8 @@ N[4] = 284544, HR[4] = 1/178.26, Kf4 = 1/3.4251
 N[5] = 62208, HR[5] = 1/815.37, Kf5 = 1/4.5741
 N[6] = 12672, HR[6] = 1/4002.7, Kf6 = 1/4.9091
 N[7] = 3456, HR[7] = 1/14677, Kf7 = 1/3.6667
-Mcascade = 1.8768, Ncascmax = 7
-ACL = 1.3153, sigma[cm] = 0.72716, Kfading = 1/3.9376
+Mcm = 1.8768, Ncm = 7
+ACL = 1.3153, σ[cm] = 0.72716, Kfading = 1/3.9376
 
 payout distribution buckets:
      interval     hit-rate  rate%  rtp%
@@ -215,9 +220,9 @@ Here output means:
 
 * `µ` is expectation value on pays without any special cases, calculated as $S/N$, where $S$ - sum of all pays, $N$ - total number of reshuffles. This value is used to produce final RTP later.
 
-* `sigma(sym)` is standard deviation by plain pays, calculated as $Q/N - µ^2$, where $Q$ - sum of squares on all pays by every spin. This value shows standard deviation on a "clean" reels, it is not final value.
+* `σ[base]` is standard deviation by plain pays, calculated as $Q/N - µ^2$, where $Q$ - sum of squares on all pays by every spin. This value shows standard deviation on a "clean" reels, it is not final value.
 
-* `RTP` and `sigma` - final key parameters of reels.
+* `RTP` and `σ` - final key parameters of reels.
 
 * `HRfg` = $C_{fg} / N$ is free games hit rate, shows mathematical expectation of hit that starts series of free spins. Means how many spins to wait before free games hit.
 
@@ -236,6 +241,12 @@ Here output means:
 * `CI[95%]` - index of convergence, the point at which variance does not cover the loss in expected value. Player will never been in profit after this point with confidence 95%. After this point house gets clean yield.
 
 * `bankroll[CI]` - bankroll for player to get point of convergence. There is no mathematical reason for him to keep balance greater.
+
+* `µ3` and `µ4` - central moments of the 3rd and 4th orders.
+
+* `γ1` and `γ2` - skewness and kurtosis, $\gamma_1 = \frac{\mu_3}{\sigma^3} = \frac{\mu_3}{D^{3/2}}$, $\gamma_2 = \frac{\mu_4}{\sigma^4} - 3$.
+
+* `Ncrit[95%]` - the minimum number of spins, starting from which the Cornish-Fisher expansion is applicable. This value can be 1 for case if the derivative is monotonic everywhere.
 
 * `payout distribution buckets` - histogram of the distribution of winnings across bet-multiplier buckets with intervals:
 
@@ -256,15 +267,15 @@ Here output means:
 
 * `Kf1`, `Kf2` ... - expectation of "next" cascade fall. Fading coefficient for each cascade fall.
 
-* `Mcascade` - key parameter for cascade slots, $S_{Σ}/S_1$, where $S_{Σ}$ - sum of pays by all cascades, $S_1$ - pays by 1st cascade fall. It shows how many cascades pays. A high value indicates that the bulk of the payouts comes from cascades, while linear payments are insignificant.
+* `Mcm` - key parameter for cascade slots, $S_{Σ}/S_1$, where $S_{Σ}$ - sum of pays by all cascades, $S_1$ - pays by 1st cascade fall. It shows how many cascades pays. A high value indicates that the bulk of the payouts comes from cascades, while linear payments are insignificant.
 
-* `Ncascmax` - maximum number of cascade falls by one spin on those reels. Including last fall with no wins.
+* `Ncm` - maximum number of cascade falls by one spin on those reels. Including last fall with no wins.
 
 * `ACL` - Average Cascade Length.
 
-* `sigma[cm]` - standard deviation of cascade number distribution.
+* `σ[cm]` - standard deviation of cascade number distribution.
 
-* `Kfading` - average coefficient of fading.
+* `Kfading` - average coefficient of fading, geometric mean of fading coefficients on each cascade.
 
 * `symbols contribution` - shows the average contribution of each symbol to the payouts. `rate` column is share of payout, `rtp` column is share of RTP. At right side shares of symbols to payout by combinations lengths. This table shows how reels are balanced by symbols payout. `Σ` at the end of table indicates total payout share of RTP by number of symbols combinations.
 

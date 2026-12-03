@@ -47,16 +47,17 @@ func Print_all(sp *game.ScanPar, µ, D float64) {
 		fmt.Printf("RTP = %.8g%%\n", µ*100)
 	}
 	if sp.IsVI() {
-		var sigma = math.Sqrt(D)
-		var vi = game.Ztwo(sp.Conf) * sigma
-		fmt.Printf("sigma = %.6g, VI[%.4g%%] = %.6g (%s)\n", sigma, sp.Conf*100, vi, game.VIname5[game.VIclass5(sigma)])
+		var σ = math.Sqrt(D)
+		var vi = game.Ztwo(sp.Conf) * σ
+		fmt.Printf("σ = %.6g, VI[%.4g%%] = %.6g (%s)\n", σ, sp.Conf*100, vi, game.VIname5[game.VIclass5(σ)])
 	}
 	if sp.IsCI() && µ < game.RTPconv {
-		var sigma = math.Sqrt(D)
-		var Nmax = game.BRcasinoNmax(sp.Conf, µ, sigma)
-		var BR = game.BRcasinoMax(sp.Conf, µ, sigma)
-		var ci = game.CIone(sp.Conf, µ, sigma)
-		var BRci = game.BRplayer(sp.Conf, µ, sigma, ci)
+		var σ = math.Sqrt(D)
+		var z = game.Zone(sp.Conf)
+		var Nmax = game.BRcasinoNmax(sp.Conf, µ, σ)
+		var BR = game.BRcasinoMax(sp.Conf, µ, σ)
+		var ci = game.CIone(sp.Conf, µ, σ)
+		var BRci = game.BRplayer(z, µ, σ, ci)
 		fmt.Printf("for casino: Nmax[%.4g%%] = %d, bankroll[Nmax] = %.8g\n", sp.Conf*100, int(Nmax+0.5), BR)
 		fmt.Printf("for player: CI[%.4g%%] = 4Nmax = %d, bankroll[CI] = %.8g\n", sp.Conf*100, int(ci+0.5), BRci)
 	}
@@ -64,9 +65,9 @@ func Print_all(sp *game.ScanPar, µ, D float64) {
 		fmt.Println()
 		fmt.Printf("RTP spread for spins number with confidence %.4g%%:\n", sp.Conf*100)
 		var N = []int{1e3, 1e4, 1e5, 1e6, 1e7}
-		var sigma = math.Sqrt(D)
-		var vi = game.Ztwo(sp.Conf) * sigma
-		var ci = game.CItwo(sp.Conf, µ, sigma)
+		var σ = math.Sqrt(D)
+		var vi = game.Ztwo(sp.Conf) * σ
+		var ci = game.CItwo(sp.Conf, µ, σ)
 		if ci < 1e7 {
 			N = append(N, int(ci+0.5))
 			sort.Ints(N)

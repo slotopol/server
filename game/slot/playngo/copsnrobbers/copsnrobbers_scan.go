@@ -34,7 +34,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		var µb, Dsymb = slot.EvD(sf)
 		// regular reels parameters
 		var µr, Dsymr = slot.EvD(sr)
-		var Nr = sr.Count()
+		var Nr = sr.N()
 		// calculation
 		var EL, EL2 float64
 		for _, m := range Freegames {
@@ -58,7 +58,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		}
 		if sp.IsMain() {
 			fmt.Fprintf(w, "*regular reels*\n")
-			fmt.Fprintf(w, "symbols: µ = %.8g%%, sigma(sym) = %.6g\n", µr*100, math.Sqrt(Dsymr))
+			fmt.Fprintf(w, "symbols: µ = %.8g%%, σ[sym] = %.6g\n", µr*100, math.Sqrt(Dsymr))
 			fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g\n", 1/Pfg, q)
 			fmt.Fprintf(w, "RTP = %.5g(sym) + %.5g*%.5g(fg) = %.8g%%\n", µr*100, q, Em*µb*100, rtp*100)
 		}

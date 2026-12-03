@@ -21,7 +21,7 @@ func NewStatBon() *StatBon {
 func (s *StatBon) FGC() (Cfg, Cfs, Qfs float64) {
 	const p = 0.5 // probability of getting or not getting free spins is equal
 	const L = 10  // number of free spins
-	var N = s.Count()
+	var N = s.N()
 	var c = p * N / L
 	Cfg = c
 	Cfs = c * L

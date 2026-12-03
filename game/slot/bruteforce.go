@@ -56,7 +56,7 @@ func ReporterBF(ctx context.Context, snapch []chan Simulator,
 		}
 
 		dur = time.Since(t0)
-		N = ss.Count()
+		N = ss.N()
 		var RTP, _ = calc(io.Discard)
 
 		var exp string

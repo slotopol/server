@@ -11,7 +11,7 @@ import (
 // custom parsheet
 func Parsheet(w io.Writer, sp *slot.ScanPar, ss *slot.StatSnap) (float64, float64) {
 	var µ, D = slot.EvD(ss)
-	var N = ss.Count()
+	var N = ss.N()
 	var cbx2, cbx3 = ss.Cb(bonx2), ss.Cb(bonx3)
 	var HRx2 = cbx2 / N
 	var HRx3 = cbx3 / N

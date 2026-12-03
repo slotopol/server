@@ -14,7 +14,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 
 	var calc = func(w io.Writer) (float64, float64) {
 		if sp.IsJack() {
-			var N = s.Count()
+			var N = s.N()
 			var _, q, _ = slot.Efs(s)
 			var sq = 1 / (1 - q)
 			var Cj = float64(s.A[0].Cj[lmj-1])

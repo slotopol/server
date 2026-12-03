@@ -31,7 +31,7 @@ func Parsheet_solereelrecur(w io.Writer, sp *ScanPar, s MathSimulator, m float64
 	var EV = µ * (1 + m*q)
 	var DX = D*(1+q*m*m) + m*m*µ*µ*VarNfg + 2*m*µ*SEK*Cxk*(1+q*m)
 	if sp.IsMain() {
-		fmt.Fprintf(w, "base: µ = %.8g%%, sigma(base) = %.6g\n", µ*100, math.Sqrt(D))
+		fmt.Fprintf(w, "base: µ = %.8g%%, σ[base] = %.6g\n", µ*100, math.Sqrt(D))
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, q = %.5g\n", 1/HRfg, EK, q)
 		if m > 1 {
 			fmt.Fprintf(w, "RTP = %.5g*(1 + %.5g*%.5g) = %.8g%%\n", µ*100, q, m, EV*100)
@@ -70,7 +70,7 @@ func Parsheet_affixrecur(w io.Writer, sp *ScanPar, s MathSimulator) (float64, fl
 	var EV = µ * (1 + m*q)
 	var DX = D*(1+q*m*m) + m*m*µ*µ*VarNfg + 2*m*µ*SEK*Cxk*(1+q*m)
 	if sp.IsFG() {
-		fmt.Fprintf(w, "base: µ = %.8g%%, sigma(base) = %.6g\n", µ*100, math.Sqrt(D))
+		fmt.Fprintf(w, "base: µ = %.8g%%, σ[base] = %.6g\n", µ*100, math.Sqrt(D))
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, q = %.5g\n", 1/HRfg, EK, q)
 		if m > 1 {
 			fmt.Fprintf(w, "RTP = %.5g*(1 + %.5g*%.5g) = %.8g%%\n", µ*100, q, m, EV*100)
@@ -108,7 +108,7 @@ func Parsheet_dualreelrecur(w io.Writer, sp *ScanPar, sr MathSimulator, sf MathS
 	var EV = µr + q*m*µf
 	var DX = Dr + m*m*(µf*µf*VarNfg+q*Df) + 2*m*µf*SEK*(Cxkr+q*m*Cxkf)
 	if sp.IsMain() {
-		fmt.Fprintf(w, "µ = %.8g%%, sigma(base) = %.6g\n", µr*100, math.Sqrt(Dr))
+		fmt.Fprintf(w, "µ = %.8g%%, σ[base] = %.6g\n", µr*100, math.Sqrt(Dr))
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, q = %.5g\n", 1/HRfg, EKr, q)
 		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µf*100, EV*100)
 	}
@@ -129,7 +129,7 @@ func Parsheet_affixonce(w io.Writer, sp *ScanPar, s MathSimulator, Lr, Lf float6
 	var Vlen = µ * µ * Lf * Lf * Pre * (1 - Pre)
 	var DX = m * m * (Etotal*D + Vlen)
 	if sp.IsFG() {
-		fmt.Fprintf(w, "symbols: µ = %.8g%%, sigma(sym) = %.6g\n", µ*100, math.Sqrt(D))
+		fmt.Fprintf(w, "symbols: µ = %.8g%%, σ[sym] = %.6g\n", µ*100, math.Sqrt(D))
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, E[K2] = %.5g\n", 1/HRfg, EK, EK2)
 		fmt.Fprintf(w, "RTP = %.5g*(1+%.5g) = %.8g%%\n", µ*100, Pre*Lf/Lr, EV*100)
 	}
@@ -165,7 +165,7 @@ func Parsheet_dualreelonce(w io.Writer, sp *ScanPar, sr MathSimulator, sf MathSi
 	var EV = µr + q*m*µf
 	var DX = Dr + m*m*(µf*µf*VarNfg+q*Df) + 2*CovXrY + 2*Covint
 	if sp.IsMain() {
-		fmt.Fprintf(w, "µ = %.8g%%, sigma(base) = %.6g\n", µr*100, math.Sqrt(Dr))
+		fmt.Fprintf(w, "µ = %.8g%%, σ[base] = %.6g\n", µr*100, math.Sqrt(Dr))
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, q = %.5g\n", 1/HRfg, EKr, q)
 		fmt.Fprintf(w, "Pb = %.6g, Pre = %.6g, E[Lex] = %.5g\n", pf, Pre, Lf*Pre)
 		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µf*100, EV*100)

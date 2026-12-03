@@ -46,7 +46,7 @@ end
 function kenortp(paytable, prec)
 	print "RTP calculation"
 	local rtp, l = 0, 0
-	local pf = "RTP[%2d] = %."..prec.."f%%, sigma = %."..prec.."f"
+	local pf = "RTP[%2d] = %."..prec.."f%%, σ = %."..prec.."f"
 	for n = 1, 10 do
 		local ev, e2 = 0, 0
 		for k = 0, n do

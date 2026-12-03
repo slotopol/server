@@ -32,7 +32,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 
 	// custom parsheet
 	var calc = func(w io.Writer) (float64, float64) {
-		var N = s.Count()
+		var N = s.N()
 		var µ, Dsym = slot.EvD(s)
 		var Pfg = float64(s.A[0].Cfg) / N
 		var q = Pfg * 15
@@ -51,7 +51,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		var rtp = µ + Pfg*EWbon
 		var D = Dsym + Pfg*(Vbon+(EWbon-µ)*(EWbon-µ))
 		if sp.IsMain() {
-			fmt.Fprintf(w, "symbols: µ = %.8g%%, sigma(sym) = %.6g\n", µ*100, math.Sqrt(Dsym))
+			fmt.Fprintf(w, "symbols: µ = %.8g%%, σ[sym] = %.6g\n", µ*100, math.Sqrt(Dsym))
 			fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 1/Pfg, q, sq)
 			fmt.Fprintf(w, "RTP = %.5g(sym) + %.5g*%.5g = %.8g%%\n", µ*100, Pfg, EWbon*100, rtp*100)
 		}

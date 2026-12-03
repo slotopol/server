@@ -126,7 +126,7 @@ func CalcStatBon(ctx context.Context, sp *slot.ScanPar, es slot.Sym) (float64, f
 	var s = slot.NewSnapFlat(sn, 5).SetCost(cost)
 
 	var calc = func(w io.Writer) (float64, float64) {
-		var N = s.Count()
+		var N = s.N()
 		var rtpsym = s.SumPays() / cost / N
 		var HRfg, EK, _ = slot.Efs(s)
 		var q = EK
@@ -155,10 +155,10 @@ func CalcStatBon(ctx context.Context, sp *slot.ScanPar, es slot.Sym) (float64, f
 			panic("no way to here")
 		}
 	}()
-	var N = s.Count()
-	var rtp, sigma = calc(os.Stdout)
+	var N = s.N()
+	var rtp, σ = calc(os.Stdout)
 	var q = float64(s.A[0].Cfs) / N
-	return rtp, sigma, q
+	return rtp, σ, q
 }
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
@@ -190,7 +190,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var s = slot.NewSnapFlat(sn, 5).SetCost(cost)
 
 	var calc = func(w io.Writer) (float64, float64) {
-		var N = s.Count()
+		var N = s.N()
 		var rtpsym = s.SumPays() / cost / N
 		var HRfg, EK, _ = slot.Efs(s)
 		var q = EK

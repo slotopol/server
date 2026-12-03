@@ -192,7 +192,9 @@ func (sp *StatPage) Update(wins Wins) (pay float64, tf int, tb int) {
 
 type StatSnap struct {
 	EC  uint64  `yaml:"EC"`
-	Q   float64 `yaml:"Q"`
+	Q   float64 `yaml:"Q"`             // Σ(pay * pay)
+	S3  float64 `yaml:"S3"`            // Σ(pay * pay * pay)
+	S4  float64 `yaml:"S3"`            // Σ(pay * pay * pay * pay)
 	Stf float64 `yaml:"Stf,omitempty"` // for triggered freegames spins, ∑(pay * length)
 	Stb float64 `yaml:"Stb,omitempty"` // for triggered bonus spins, ∑(pays)
 	// Distribution histogram
@@ -280,6 +282,8 @@ func (ss *StatSnap) Add(as Simulator) {
 	}
 	ss.EC += op.EC
 	ss.Q += op.Q
+	ss.S3 += op.S3
+	ss.S4 += op.S4
 	ss.Stf += op.Stf
 	ss.Stb += op.Stb
 	for i := range 6 {
@@ -294,8 +298,8 @@ func (ss *StatSnap) Add(as Simulator) {
 	}
 }
 
-// Count returns number of processed grid reshuffles, including with no wins.
-func (ss *StatSnap) Count() float64 {
+// N returns number of processed grid reshuffles, including with no wins.
+func (ss *StatSnap) N() float64 {
 	return float64(ss.A[0].N)
 }
 
@@ -309,6 +313,19 @@ func (ss *StatSnap) NSQ() (N, S, Q float64) {
 	N = float64(ss.A[0].N)
 	S = ss.SumPays() / cost
 	Q = ss.Q / cost / cost
+	return
+}
+
+// Tail returns raw moments of the 3rd and 4th orders
+// normalized by spin cost.
+func (ss *StatSnap) Tail() (m3, m4 float64) {
+	var cost = ss.Cost()
+	if cost == 0 {
+		panic("cost is not set at StatSnap")
+	}
+	var N = float64(ss.A[0].N)
+	m3 = ss.S3 / N / cost / cost / cost
+	m4 = ss.S4 / N / cost / cost / cost / cost
 	return
 }
 
@@ -385,7 +402,7 @@ func (ss *StatSnap) CascNum(n int) (sum uint64) {
 }
 
 // Cascade multiplier.
-func (ss *StatSnap) Mcascade() float64 {
+func (ss *StatSnap) Mcm() float64 {
 	return ss.SumPays() / ss.A[0].SumPays()
 }
 
@@ -431,7 +448,7 @@ func (ss *StatSnap) Kfading() float64 {
 }
 
 // Maximum number of cascades in avalanche.
-func (ss *StatSnap) Ncascmax() int {
+func (ss *StatSnap) Ncm() int {
 	for cfn, sp := range ss.A {
 		if sp.N == 0 {
 			return cfn - 1
@@ -477,7 +494,12 @@ func (ss *StatSnap) Simulate(g SlotGame, wins *Wins, mrtp float64) {
 		}
 	}
 	if pay > 0 {
-		ss.Q += pay * pay
+		var q = pay * pay
+		var s3 = q * pay
+		var s4 = s3 * pay
+		ss.Q += q
+		ss.S3 += s3
+		ss.S4 += s4
 		if tf > 0 {
 			ss.Stf += pay * float64(tf)
 		}

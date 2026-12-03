@@ -75,9 +75,9 @@ func ExpMonopoly() {
 	}
 	Emjm = sumi / float64(count)
 	var v = sumii/float64(count) - Emjm*Emjm
-	var sigma = math.Sqrt(v)
+	var σ = math.Sqrt(v)
 	fmt.Printf("monopoly: count = %d, sum = %g, zerocount = %d, p(zero) = 1/%d, E = %g\n", count, sumi, zcount, int(float64(count)/float64(zcount)), Emjm)
-	fmt.Printf("monopoly: variance = %.6g, sigma = %.6g, limits = %.6g ... %.6g\n", v, sigma, Emjm-sigma, Emjm+sigma)
+	fmt.Printf("monopoly: variance = %.6g, σ = %.6g, limits = %.6g ... %.6g\n", v, σ, Emjm-σ, Emjm+σ)
 }
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {

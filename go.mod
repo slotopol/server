@@ -67,7 +67,11 @@ require (
 //     "gopls": {
 //         "buildFlags": ["-tags", "full keno agt aristocrat betsoft ct igt megajack netent novomatic playngo playtech"],
 //     },
-//     "Lua.diagnostics.disable": ["lowercase-global"]
+//     "Lua.diagnostics.disable": ["lowercase-global"],
+//     "editor.unicodeHighlight.allowedCharacters": {
+//         "γ": true,
+//         "σ": true,
+//     },
 // }
 
 // Advice: upgrade this file by command line

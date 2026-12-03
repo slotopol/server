@@ -23,7 +23,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var Pjb = njb * 3 / float64(len(r3))
 	const L = 10.0
 	var calc = func(w io.Writer) (float64, float64) {
-		var N = s.Count()
+		var N = s.N()
 		var µ, Dsym = slot.EvD(s)
 		var HRfg = s.Cfg() / N
 		var p = Pjb
@@ -34,7 +34,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		var Vbon = L*L*µ*µ*(md-math.Pow(1+p, 2*L)) + md*L*Dsym
 		var D = Dsym + HRfg*(Vbon+(Wavg-µ)*(Wavg-µ))
 		if sp.IsMain() {
-			fmt.Fprintf(w, "symbols: µ = %.8g%%, sigma(sym) = %.6g\n", µ*100, math.Sqrt(Dsym))
+			fmt.Fprintf(w, "symbols: µ = %.8g%%, σ[sym] = %.6g\n", µ*100, math.Sqrt(Dsym))
 			fmt.Fprintf(w, "free: HRfg = 1/%.5g\n", 1/HRfg)
 			fmt.Fprintf(w, "jazzbee: HRjb = 1/%.5g, mjb = %.5g\n", 1/p, mjb)
 			fmt.Fprintf(w, "average bonus win: Wavg = %.5g\n", Wavg)

@@ -20,9 +20,9 @@ func Print_delta(w io.Writer, sp *ScanPar, ss MathSimulator, µ, D float64) {
 	if sp.Method == game.CMbruteforce {
 		return
 	}
-	var sigma = math.Sqrt(D)
-	var vi = game.Ztwo(sp.Conf) * sigma
-	var N = ss.Count()
+	var σ = math.Sqrt(D)
+	var vi = game.Ztwo(sp.Conf) * σ
+	var N = ss.N()
 	var Δ = vi / math.Sqrt(N)
 	fmt.Fprintf(w, "Δ[%.4g%%] = %.4g%%, {%.8g...%.8g}\n", sp.Conf*100, Δ*100, (µ-Δ)*100, (µ+Δ)*100)
 }
@@ -35,10 +35,10 @@ func Print_vi(w io.Writer, sp *ScanPar, µ, D float64) {
 		fmt.Fprintln(w, "volatility is N/A")
 		return
 	}
-	var sigma = math.Sqrt(D)
-	var vi = game.Ztwo(sp.Conf) * sigma
-	var cv = sigma / µ
-	fmt.Fprintf(w, "sigma = %.6g, CV = %.6g, VI[%.4g%%] = %.6g (%s)\n", sigma, cv, sp.Conf*100, vi, game.VIname5[game.VIclass5(sigma)])
+	var σ = math.Sqrt(D)
+	var vi = game.Ztwo(sp.Conf) * σ
+	var cv = σ / µ
+	fmt.Fprintf(w, "σ = %.6g, CV = %.6g, VI[%.4g%%] = %.6g (%s)\n", σ, cv, sp.Conf*100, vi, game.VIname5[game.VIclass5(σ)])
 }
 
 func Print_ci(w io.Writer, sp *ScanPar, µ, D float64) {
@@ -52,13 +52,36 @@ func Print_ci(w io.Writer, sp *ScanPar, µ, D float64) {
 		fmt.Fprintln(w, "index of convergence is N/A")
 		return
 	}
-	var sigma = math.Sqrt(D)
-	var Nmax = game.BRcasinoNmax(sp.Conf, µ, sigma)
-	var BR = game.BRcasinoMax(sp.Conf, µ, sigma)
-	var ci = game.CIone(sp.Conf, µ, sigma)
-	var BRci = game.BRplayer(sp.Conf, µ, sigma, ci)
+	var σ = math.Sqrt(D)
+	var z = game.Zone(sp.Conf)
+	var Nmax = game.BRcasinoNmax(sp.Conf, µ, σ)
+	var BR = game.BRcasinoMax(sp.Conf, µ, σ)
+	var ci = game.CIone(sp.Conf, µ, σ)
+	var BRci = game.BRplayer(z, µ, σ, ci)
 	fmt.Fprintf(w, "for casino: Nmax[%.4g%%] = %d, bankroll[Nmax] = %.8g\n", sp.Conf*100, int(Nmax+0.5), BR)
 	fmt.Fprintf(w, "for player: CI[%.4g%%] = 4Nmax = %d, bankroll[CI] = %.8g\n", sp.Conf*100, int(ci+0.5), BRci)
+}
+
+func Print_skew(w io.Writer, sp *ScanPar, ss MathSimulator, µ, D float64) {
+	if !sp.IsSkew() {
+		return
+	}
+	if math.IsNaN(D) || D == 0 {
+		fmt.Fprintln(w, "skewness and kurtosis is N/A")
+		return
+	}
+	var m3, m4 = ss.Tail()
+	var µ3 = m3 - 3*µ*D - µ*µ*µ
+	var µ4 = m4 - 4*µ*µ3 - 6*µ*µ*D - µ*µ*µ*µ
+	var σ = math.Sqrt(D)
+	var γ1 = µ3 / σ / σ / σ // Skewness
+	var β2 = µ4 / D / D     // Kurtosis
+	var γ2 = β2 - 3         // Excess Kurtosis
+	fmt.Fprintln(w)
+	fmt.Fprintf(w, "skewness and kurtosis:\n")
+	fmt.Fprintf(w, "µ3 = %.5g, µ4 = %.5g\n", µ3, µ4)
+	fmt.Fprintf(w, "γ1 = %.5g, γ2 = %.5g\n", γ1, γ2)
+	fmt.Fprintf(w, "Ncrit[%.4g%%] = %d\n", sp.Conf*100, int(game.CalcCriticalSpins(game.Ztwo(sp.Conf), γ1, γ2)+0.5))
 }
 
 func Print_spread(w io.Writer, sp *ScanPar, µ, D float64) {
@@ -72,9 +95,9 @@ func Print_spread(w io.Writer, sp *ScanPar, µ, D float64) {
 	fmt.Fprintln(w)
 	fmt.Fprintf(w, "RTP spread for spins number with confidence %.4g%%:\n", sp.Conf*100)
 	var N = []int{1e3, 1e4, 1e5, 1e6, 1e7}
-	var sigma = math.Sqrt(D)
-	var vi = game.Ztwo(sp.Conf) * sigma
-	var ci = game.CItwo(sp.Conf, µ, sigma)
+	var σ = math.Sqrt(D)
+	var vi = game.Ztwo(sp.Conf) * σ
+	var ci = game.CItwo(sp.Conf, µ, σ)
 	if ci < 1e7 {
 		N = append(N, int(ci+0.5))
 		sort.Ints(N)
@@ -94,7 +117,7 @@ func Print_casc_metrics(w io.Writer, sp *ScanPar, ss *StatSnap) {
 	}
 	fmt.Fprintln(w)
 	fmt.Fprintf(w, "cascade metrics:\n")
-	var N = ss.Count()
+	var N = ss.N()
 	var Ni = float64(ss.A[1].N) // current number
 	var HRi, Kf = Ni / N, Ni / N
 	fmt.Fprintf(w, "N[1] = %.10g, HR[1] = Kf1 = 1/%.5g\n", Ni, 1/HRi)
@@ -112,15 +135,15 @@ func Print_casc_metrics(w io.Writer, sp *ScanPar, ss *StatSnap) {
 			fmt.Fprintf(w, "N[%d] = %.10g, HR[%d] = 1/%d, Kf%d = 1/%.5g\n", cfn, Ni, cfn, int(1/HRi), cfn, 1/Kf)
 		}
 	}
-	fmt.Fprintf(w, "Mcascade = %.5g, Ncascmax = %d\n", ss.Mcascade(), ss.Ncascmax())
-	fmt.Fprintf(w, "ACL = %.5g, sigma[cm] = %.5g, Kfading = 1/%.5g\n", ss.ACL(), ss.SigmaCasc(), ss.Kfading())
+	fmt.Fprintf(w, "Mcm = %.5g, Ncm = %d\n", ss.Mcm(), ss.Ncm())
+	fmt.Fprintf(w, "ACL = %.5g, σ[cm] = %.5g, Kfading = 1/%.5g\n", ss.ACL(), ss.SigmaCasc(), ss.Kfading())
 }
 
 func Print_buckets(w io.Writer, sp *ScanPar, ss *StatSnap, µ float64) {
 	if !sp.IsBucket() {
 		return
 	}
-	var N = ss.Count()
+	var N = ss.N()
 	var Σ = ss.Sd[1] + ss.Sd[2] + ss.Sd[3] + ss.Sd[4] + ss.Sd[5]
 	var HR0 = float64(ss.Cd[0]) / N
 	var HR1, R1 = float64(ss.Cd[1]) / N, ss.Sd[1] / Σ
@@ -226,6 +249,7 @@ func Print_all(w io.Writer, sp *ScanPar, s MathSimulator, µ, D float64) {
 	Print_delta(w, sp, s, µ, D)
 	Print_vi(w, sp, µ, D)
 	Print_ci(w, sp, µ, D)
+	Print_skew(w, sp, s, µ, D)
 	Print_spread(w, sp, µ, D)
 	switch snap := s.(type) {
 	case *StatSnap:
