@@ -267,7 +267,7 @@ Here output means:
 
 * `Kf1`, `Kf2` ... - expectation of "next" cascade fall. Fading coefficient for each cascade fall.
 
-* `Mcm` - key parameter for cascade slots, $S_{Σ}/S_1$, where $S_{Σ}$ - sum of pays by all cascades, $S_1$ - pays by 1st cascade fall. It shows how many cascades pays. A high value indicates that the bulk of the payouts comes from cascades, while linear payments are insignificant.
+* `Mcm` - key parameter for cascade slots, $S_{Σ}/S_0$, where $S_{Σ}$ - sum of pays by the whole spin with all cascades, $S_0$ - pays by base screen. It shows how many cascades pays. A high value indicates that the bulk of the payouts comes from cascades, while linear payments on the base screen are insignificant.
 
 * `Ncm` - maximum number of cascade falls by one spin on those reels. Including last fall with no wins.
 

@@ -8,6 +8,7 @@ import (
 	"sort"
 
 	"github.com/slotopol/server/game"
+	pm "github.com/slotopol/server/parmath"
 	"github.com/slotopol/server/prng"
 	"github.com/slotopol/server/util"
 )
@@ -48,16 +49,16 @@ func Print_all(sp *game.ScanPar, µ, D float64) {
 	}
 	if sp.IsVI() {
 		var σ = math.Sqrt(D)
-		var vi = game.Ztwo(sp.Conf) * σ
-		fmt.Printf("σ = %.6g, VI[%.4g%%] = %.6g (%s)\n", σ, sp.Conf*100, vi, game.VIname5[game.VIclass5(σ)])
+		var vi = pm.Ztwo(sp.Conf) * σ
+		fmt.Printf("σ = %.6g, VI[%.4g%%] = %.6g (%s)\n", σ, sp.Conf*100, vi, pm.VIname5[pm.VIclass5(σ)])
 	}
-	if sp.IsCI() && µ < game.RTPconv {
+	if sp.IsCI() && µ < pm.RTPconv {
 		var σ = math.Sqrt(D)
-		var z = game.Zone(sp.Conf)
-		var Nmax = game.BRcasinoNmax(sp.Conf, µ, σ)
-		var BR = game.BRcasinoMax(sp.Conf, µ, σ)
-		var ci = game.CIone(sp.Conf, µ, σ)
-		var BRci = game.BRplayer(z, µ, σ, ci)
+		var z = pm.Zone(sp.Conf)
+		var Nmax = pm.BRcasinoNmax(z, µ, σ)
+		var BR = pm.BRcasinoMax(z, µ, σ)
+		var ci = pm.CI(z, µ, σ)
+		var BRci = pm.BRplayerCI(z, µ, σ)
 		fmt.Printf("for casino: Nmax[%.4g%%] = %d, bankroll[Nmax] = %.8g\n", sp.Conf*100, int(Nmax+0.5), BR)
 		fmt.Printf("for player: CI[%.4g%%] = 4Nmax = %d, bankroll[CI] = %.8g\n", sp.Conf*100, int(ci+0.5), BRci)
 	}
@@ -66,8 +67,9 @@ func Print_all(sp *game.ScanPar, µ, D float64) {
 		fmt.Printf("RTP spread for spins number with confidence %.4g%%:\n", sp.Conf*100)
 		var N = []int{1e3, 1e4, 1e5, 1e6, 1e7}
 		var σ = math.Sqrt(D)
-		var vi = game.Ztwo(sp.Conf) * σ
-		var ci = game.CItwo(sp.Conf, µ, σ)
+		var z = pm.Ztwo(sp.Conf)
+		var vi = z * σ
+		var ci = pm.CI(z, µ, σ)
 		if ci < 1e7 {
 			N = append(N, int(ci+0.5))
 			sort.Ints(N)
