@@ -81,7 +81,9 @@ func SetupParSheet(pf *pflag.FlagSet, sp *game.ScanPar, gi *game.GameInfo) (err 
 		"jack":   game.PF_jack,
 		"fg":     game.PF_fg,
 		"vi":     game.PF_vi,
+		"skew":   game.PF_skew,
 		"ci":     game.PF_ci,
+		"cf":     game.PF_cicf,
 		"spread": game.PF_spread,
 		"cm":     game.PF_cm,
 		"bucket": game.PF_bucket,
@@ -196,7 +198,9 @@ func init() {
 	f.Bool("jack", true, "print info about progressive jackpots")
 	f.Bool("fg", true, "print info for bonus reels")
 	f.Bool("vi", true, "print volatility index")
-	f.Bool("ci", true, "print index of convergence")
+	f.Bool("skew", false, "print skewness and kurtosis")
+	f.Bool("ci", false, "print bankroll and convergence index")
+	f.Bool("cf", false, "print skew-adjusted bankroll and convergence")
 	f.Bool("spread", false, "print RTP spread")
 	f.Bool("cm", false, "print cascade metrics")
 	f.Bool("bucket", false, "print payout distribution buckets")

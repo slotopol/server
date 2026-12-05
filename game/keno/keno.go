@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"math"
+	"os"
 	"sort"
 
 	"github.com/slotopol/server/game"
@@ -43,28 +45,29 @@ func (kp *Paytable) Scanner(grid *Grid, wins *Wins, bet float64) error {
 	return nil
 }
 
-func Print_all(sp *game.ScanPar, µ, D float64) {
+func Print_all(w io.Writer, sp *game.ScanPar, µ, D float64) {
 	if sp.IsMain() {
-		fmt.Printf("RTP = %.8g%%\n", µ*100)
+		fmt.Fprintf(w, "RTP = %.8g%%\n", µ*100)
 	}
 	if sp.IsVI() {
 		var σ = math.Sqrt(D)
 		var vi = pm.Ztwo(sp.Conf) * σ
-		fmt.Printf("σ = %.6g, VI[%.4g%%] = %.6g (%s)\n", σ, sp.Conf*100, vi, pm.VIname5[pm.VIclass5(σ)])
+		var cv = σ / µ
+		fmt.Fprintf(w, "σ = %.6g, CV = %.6g, VI[%.4g%%] = %.6g (%s)\n", σ, cv, sp.Conf*100, vi, pm.VIname5[pm.VIclass5(σ)])
 	}
 	if sp.IsCI() && µ < pm.RTPconv {
 		var σ = math.Sqrt(D)
 		var z = pm.Zone(sp.Conf)
 		var Nmax = pm.BRcasinoNmax(z, µ, σ)
-		var BR = pm.BRcasinoMax(z, µ, σ)
+		var BRmax = pm.BRcasinoMax(z, µ, σ)
 		var ci = pm.CI(z, µ, σ)
 		var BRci = pm.BRplayerCI(z, µ, σ)
-		fmt.Printf("for casino: Nmax[%.4g%%] = %d, bankroll[Nmax] = %.8g\n", sp.Conf*100, int(Nmax+0.5), BR)
-		fmt.Printf("for player: CI[%.4g%%] = 4Nmax = %d, bankroll[CI] = %.8g\n", sp.Conf*100, int(ci+0.5), BRci)
+		fmt.Fprintf(w, "for casino: Nmax[%.4g%%] = %d, BR[Nmax] = %.8g\n", sp.Conf*100, int(Nmax+0.5), BRmax)
+		fmt.Fprintf(w, "for player: CI[%.4g%%] = 4Nmax = %d, BR[CI] = %.8g\n", sp.Conf*100, int(ci+0.5), BRci)
 	}
 	if sp.IsSpread() {
-		fmt.Println()
-		fmt.Printf("RTP spread for spins number with confidence %.4g%%:\n", sp.Conf*100)
+		fmt.Fprintln(w)
+		fmt.Fprintf(w, "RTP spread for spins number with confidence %.4g%%:\n", sp.Conf*100)
 		var N = []int{1e3, 1e4, 1e5, 1e6, 1e7}
 		var σ = math.Sqrt(D)
 		var z = pm.Ztwo(sp.Conf)
@@ -76,7 +79,7 @@ func Print_all(sp *game.ScanPar, µ, D float64) {
 		}
 		for _, n := range N {
 			var Δ = vi / math.Sqrt(float64(n))
-			fmt.Printf("%8d: %.2f%% ... %.2f%%\n", n, (µ-Δ)*100, (µ+Δ)*100)
+			fmt.Fprintf(w, "%8d: %.2f%% ... %.2f%%\n", n, (µ-Δ)*100, (µ+Δ)*100)
 		}
 	}
 }
@@ -93,7 +96,7 @@ func (kp *Paytable) CalcStat(ctx context.Context, sp *game.ScanPar) (float64, fl
 		if ev > 0 {
 			var D = e2 - ev*ev
 			fmt.Printf("\n%d cells selected\n", n)
-			Print_all(sp, ev, D)
+			Print_all(os.Stdout, sp, ev, D)
 			if n == 5 {
 				ev5, D5 = ev, D
 			}

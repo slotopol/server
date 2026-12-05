@@ -1,6 +1,7 @@
 package parmath_test
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"testing"
@@ -51,6 +52,124 @@ func TestCalcCriticalSpins(t *testing.T) {
 	// Example 2 (A < 0, γ2=150): Ncrit = 197.12
 }
 
+// CFBankrollResult holds casino peak risk, player bankroll, and convergence
+// metrics adjusted with the Cornish-Fisher expansion.
+type CFBankrollResult struct {
+	ZOne                float64 // One-sided normal quantile
+	C1High              float64 // First-order Cornish-Fisher coefficient for upper tail (+ZOne)
+	C2High              float64 // Second-order Cornish-Fisher coefficient for upper tail (+ZOne)
+	C1Low               float64 // First-order Cornish-Fisher coefficient for lower tail (-ZOne)
+	C2Low               float64 // Second-order Cornish-Fisher coefficient for lower tail (-ZOne)
+	NMaxCLT             float64 // Classical CLT casino peak risk horizon
+	BRMaxCLT            float64 // Classical CLT peak casino bankroll
+	CICLT               float64 // Classical CLT convergence interval
+	BRPlayerAtNMaxCLT   float64 // Classical CLT player bankroll at NMaxCLT
+	BRPlayerAtCICLT     float64 // Classical CLT player bankroll at CICLT
+	NMaxCF              float64 // Cornish-Fisher adjusted casino peak risk horizon
+	BRMaxCF             float64 // Cornish-Fisher adjusted peak casino bankroll
+	CICF                float64 // Cornish-Fisher adjusted convergence interval
+	BRPlayerAtNMaxCF    float64 // Cornish-Fisher adjusted player bankroll at NMaxCF
+	BRPlayerAtCICF      float64 // Cornish-Fisher adjusted player bankroll at CICF
+	RatioAtNMaxCF       float64 // Player-to-casino bankroll ratio at NMaxCF
+	MonotonicPeakHigh   bool    // Monotonicity check (dw/dz > 0) for upper tail at NMaxCF
+	MonotonicCIHigh     bool    // Monotonicity check (dw/dz > 0) for upper tail at CICF
+	MonotonicPlayerNMax bool    // Monotonicity check (dw/dz > 0) for lower tail at NMaxCF
+	MonotonicPlayerCI   bool    // Monotonicity check (dw/dz > 0) for lower tail at CICF
+}
+
+// CalcCFBankrollAndConvergence computes CI_CF, Nmax_CF, casino peak bankroll,
+// and player bankroll metrics with Cornish-Fisher adjustments.
+func CalcCFBankrollAndConvergence(conf, ev, dx, γ1, γ2 float64) (CFBankrollResult, error) {
+	var houseEdge float64 = 1.0 - ev
+	if houseEdge <= 0 {
+		return CFBankrollResult{}, errors.New("house edge (1 - EV) must be positive")
+	}
+	if dx <= 0 {
+		return CFBankrollResult{}, errors.New("variance DX must be positive")
+	}
+
+	var σ = math.Sqrt(dx)
+	var zOne = pm.Zone(conf)
+	var c1High, c2High = pm.CornishFisherCoeffs(zOne, γ1, γ2)
+	var c1Low, c2Low = pm.CornishFisherCoeffs(-zOne, γ1, γ2)
+
+	// Classical CLT baseline metrics
+	var z2 = zOne * zOne
+	var ciCLT = (z2 * dx) / (houseEdge * houseEdge)
+	var nMaxCLT = ciCLT / 4.0
+	var brMaxCLT = (z2 * dx) / (4.0 * houseEdge)
+	var brPlayerNMaxCLT = (3.0 * z2 * dx) / (4.0 * houseEdge)
+	var brPlayerCICLT = (2.0 * z2 * dx) / houseEdge
+
+	// Solve cubic for CI_CF: houseEdge*u^3 - (zOne*σ)*u^2 - (c1High*σ)*u - (c2High*σ) = 0
+	var uCI = pm.SolveCubicMaxRealRoot(
+		houseEdge,
+		-zOne*σ,
+		-c1High*σ,
+		-c2High*σ,
+	)
+	if math.IsNaN(uCI) {
+		return CFBankrollResult{}, errors.New("cubic leading coefficient 'a' cannot be zero")
+	}
+	var ciCF = uCI * uCI
+
+	// Solve cubic for Nmax_CF: 2*houseEdge*u^3 - (zOne*σ)*u^2 + (c2High*σ) = 0
+	var uPeak = pm.SolveCubicMaxRealRoot(
+		2.0*houseEdge,
+		-zOne*σ,
+		0.0,
+		c2High*σ,
+	)
+	if math.IsNaN(uPeak) {
+		return CFBankrollResult{}, errors.New("cubic leading coefficient 'a' cannot be zero")
+	}
+	var nMaxCF float64 = uPeak * uPeak
+
+	// Casino peak bankroll at Nmax_CF
+	var brMaxCF float64 = σ * (0.5*zOne*uPeak + c1High + (1.5*c2High)/uPeak)
+	if brMaxCF < 0 {
+		brMaxCF = 0.0
+	}
+
+	// Player bankroll at Nmax_CF and CI_CF
+	var brPlayerNMaxCF = pm.CFBRplayer(conf, ev, σ, γ1, γ2, nMaxCF)
+	var brPlayerCICF = pm.CFBRplayer(conf, ev, σ, γ1, γ2, ciCF)
+
+	var ratioNMax float64
+	if brMaxCF > 0 {
+		ratioNMax = brPlayerNMaxCF / brMaxCF
+	}
+
+	// Monotonicity checks (dw/dz > 0) for upper and lower quantiles
+	var monoPeakHigh = pm.CornishFisherDerivative(zOne, γ1, γ2, nMaxCF) > 0
+	var monoCIHigh = pm.CornishFisherDerivative(zOne, γ1, γ2, ciCF) > 0
+	var monoPlayerNMax = pm.CornishFisherDerivative(-zOne, γ1, γ2, nMaxCF) > 0
+	var monoPlayerCI = pm.CornishFisherDerivative(-zOne, γ1, γ2, ciCF) > 0
+
+	return CFBankrollResult{
+		ZOne:                zOne,
+		C1High:              c1High,
+		C2High:              c2High,
+		C1Low:               c1Low,
+		C2Low:               c2Low,
+		NMaxCLT:             nMaxCLT,
+		BRMaxCLT:            brMaxCLT,
+		CICLT:               ciCLT,
+		BRPlayerAtNMaxCLT:   brPlayerNMaxCLT,
+		BRPlayerAtCICLT:     brPlayerCICLT,
+		NMaxCF:              nMaxCF,
+		BRMaxCF:             brMaxCF,
+		CICF:                ciCF,
+		BRPlayerAtNMaxCF:    brPlayerNMaxCF,
+		BRPlayerAtCICF:      brPlayerCICF,
+		RatioAtNMaxCF:       ratioNMax,
+		MonotonicPeakHigh:   monoPeakHigh,
+		MonotonicCIHigh:     monoCIHigh,
+		MonotonicPlayerNMax: monoPlayerNMax,
+		MonotonicPlayerCI:   monoPlayerCI,
+	}, nil
+}
+
 // TestCalcCFBankrollAndConvergence_CLTEquivalence verifies that when γ1 = 0 and γ2 = 0,
 // all Cornish-Fisher adjusted metrics collapse identically to classical CLT formulas.
 func TestCalcCFBankrollAndConvergence_CLTEquivalence(t *testing.T) {
@@ -63,7 +182,11 @@ func TestCalcCFBankrollAndConvergence_CLTEquivalence(t *testing.T) {
 
 	var σ = math.Sqrt(dx)
 
-	var res, err = pm.CalcCFBankrollAndConvergence(ev, dx, γ1, γ2, conf)
+	if ev >= 1 {
+		t.Fatalf("house edge (1 - EV) must be positive")
+	}
+
+	var res, err = CalcCFBankrollAndConvergence(conf, ev, dx, γ1, γ2)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -96,9 +219,6 @@ func TestCalcCFBankrollAndConvergence_CLTEquivalence(t *testing.T) {
 	// Verify standalone CFBRplayer matches CLT formula at arbitrary horizon
 	var horizon = 2500.0
 	var brPlayerCF = pm.CFBRplayer(conf, ev, σ, γ1, γ2, horizon)
-	if math.IsNaN(brPlayerCF) {
-		t.Fatalf("house edge (1 - EV) must be positive")
-	}
 	var expectedCLT = pm.BRplayer(res.ZOne, ev, σ, horizon)
 	if !almostEqual(brPlayerCF, expectedCLT, tol) {
 		t.Errorf("CFBRplayer (%v) != CLT expectation (%v)", brPlayerCF, expectedCLT)
@@ -115,7 +235,7 @@ func TestCalcCFBankrollAndConvergence_SkewedBehavior(t *testing.T) {
 	var conf float64 = 0.95
 	var tol float64 = 1e-8
 
-	var res, err = pm.CalcCFBankrollAndConvergence(ev, dx, γ1, γ2, conf)
+	var res, err = CalcCFBankrollAndConvergence(conf, ev, dx, γ1, γ2)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -171,10 +291,11 @@ func TestPlayerBankrollCF_ShortHorizonZeroFloor(t *testing.T) {
 
 	var σ float64 = math.Sqrt(dx)
 
-	var br = pm.CFBRplayer(conf, ev, σ, γ1, γ2, shortSpins)
-	if math.IsNaN(br) {
+	if ev >= 1 {
 		t.Fatalf("house edge (1 - EV) must be positive")
 	}
+
+	var br = pm.CFBRplayer(conf, ev, σ, γ1, γ2, shortSpins)
 	if br < 0.0 {
 		t.Errorf("expected non-negative player bankroll, got %v", br)
 	}
@@ -189,12 +310,12 @@ func TestPlayerBankrollCF_ShortHorizonZeroFloor(t *testing.T) {
 
 // TestCalcCFBankrollAndConvergence_InvalidInputs verifies validation of house edge and variance.
 func TestCalcCFBankrollAndConvergence_InvalidInputs(t *testing.T) {
-	var _, errEV = pm.CalcCFBankrollAndConvergence(1.02, 25.0, 5.0, 20.0, 0.95)
+	var _, errEV = CalcCFBankrollAndConvergence(0.95, 1.02, 25.0, 5.0, 20.0)
 	if errEV == nil {
 		t.Errorf("expected error when EV >= 1.0")
 	}
 
-	var _, errDX = pm.CalcCFBankrollAndConvergence(0.96, 0.0, 5.0, 20.0, 0.95)
+	var _, errDX = CalcCFBankrollAndConvergence(0.95, 0.96, 0.0, 5.0, 20.0)
 	if errDX == nil {
 		t.Errorf("expected error when DX <= 0.0")
 	}

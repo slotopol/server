@@ -40,7 +40,7 @@ func Parsheet_solereelrecur(w io.Writer, sp *ScanPar, s MathSimulator, m float64
 		}
 	}
 	Print_all(w, sp, s, EV, DX)
-	Print_bonusbuy(w, sp, s, EV, m*µ, EK)
+	Print_bonusbuy(w, sp, s, EV, m, µ, EK)
 	return EV, DX
 }
 
@@ -113,7 +113,7 @@ func Parsheet_dualreelrecur(w io.Writer, sp *ScanPar, sr MathSimulator, sf MathS
 		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µf*100, EV*100)
 	}
 	Print_all(w, sp, sr, EV, DX)
-	Print_bonusbuy(w, sp, sr, EV, µf, EKf)
+	Print_bonusbuy(w, sp, sr, EV, 1, µf, EKf)
 	return EV, DX
 }
 
@@ -171,6 +171,6 @@ func Parsheet_dualreelonce(w io.Writer, sp *ScanPar, sr MathSimulator, sf MathSi
 		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µf*100, EV*100)
 	}
 	Print_all(w, sp, sr, EV, DX)
-	Print_bonusbuy(w, sp, sr, EV, µf, EKf)
+	Print_bonusbuy(w, sp, sr, EV, 1, µf, EKf)
 	return EV, DX
 }

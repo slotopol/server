@@ -42,27 +42,6 @@ func Print_vi(w io.Writer, sp *ScanPar, µ, D float64) {
 	fmt.Fprintf(w, "σ = %.6g, CV = %.6g, VI[%.4g%%] = %.6g (%s)\n", σ, cv, sp.Conf*100, vi, pm.VIname5[pm.VIclass5(σ)])
 }
 
-func Print_ci(w io.Writer, sp *ScanPar, µ, D float64) {
-	if !sp.IsCI() {
-		return
-	}
-	if µ > pm.RTPconv {
-		return
-	}
-	if math.IsNaN(D) || D == 0 {
-		fmt.Fprintln(w, "index of convergence is N/A")
-		return
-	}
-	var σ = math.Sqrt(D)
-	var z = pm.Zone(sp.Conf)
-	var Nmax = pm.BRcasinoNmax(z, µ, σ)
-	var BR = pm.BRcasinoMax(z, µ, σ)
-	var ci = pm.CI(z, µ, σ)
-	var BRci = pm.BRplayerCI(z, µ, σ)
-	fmt.Fprintf(w, "for casino: Nmax[%.4g%%] = %d, bankroll[Nmax] = %.8g\n", sp.Conf*100, int(Nmax+0.5), BR)
-	fmt.Fprintf(w, "for player: CI[%.4g%%] = 4Nmax = %d, bankroll[CI] = %.8g\n", sp.Conf*100, int(ci+0.5), BRci)
-}
-
 func Print_skew(w io.Writer, sp *ScanPar, ss MathSimulator, µ, D float64) {
 	if !sp.IsSkew() {
 		return
@@ -83,9 +62,51 @@ func Print_skew(w io.Writer, sp *ScanPar, ss MathSimulator, µ, D float64) {
 	fmt.Fprintf(w, "µ3 = %.5g, µ4 = %.5g\n", µ3, µ4)
 	fmt.Fprintf(w, "γ1 = %.5g, γ2 = %.5g\n", γ1, γ2)
 	fmt.Fprintf(w, "Ncrit[%.4g%%] = %d\n", sp.Conf*100, int(pm.CornishFisherNcrit(pm.Ztwo(sp.Conf), γ1, γ2)+0.5))
+}
+
+func Print_ci(w io.Writer, sp *ScanPar, µ, D float64) {
+	if !sp.IsCI() {
+		return
+	}
 	if µ > pm.RTPconv {
 		return
 	}
+	if math.IsNaN(D) || D == 0 {
+		fmt.Fprintln(w, "convergence index is N/A")
+		return
+	}
+	var σ = math.Sqrt(D)
+	var z = pm.Zone(sp.Conf)
+	var Nmax = pm.BRcasinoNmax(z, µ, σ)
+	var BRmax = pm.BRcasinoMax(z, µ, σ)
+	var ci = pm.CI(z, µ, σ)
+	var BRci = pm.BRplayerCI(z, µ, σ)
+	fmt.Fprintln(w)
+	fmt.Fprintf(w, "bankroll and convergence:\n")
+	fmt.Fprintf(w, "for casino: Nmax[%.4g%%] = %d, BR[Nmax] = %.8g\n", sp.Conf*100, int(Nmax+0.5), BRmax)
+	fmt.Fprintf(w, "for player: CI[%.4g%%] = 4Nmax = %d, BR[CI] = %.8g\n", sp.Conf*100, int(ci+0.5), BRci)
+}
+
+func Print_cicf(w io.Writer, sp *ScanPar, ss MathSimulator, µ, D float64) {
+	if !sp.IsCICF() {
+		return
+	}
+	if µ > pm.RTPconv {
+		return
+	}
+	if math.IsNaN(D) || D == 0 {
+		return
+	}
+	var σ = math.Sqrt(D)
+	var γ1, γ2 = Skew(ss, µ, D)
+	var ciCF = pm.CFCI(sp.Conf, µ, σ, γ1, γ2)
+	var NmaxCF = pm.CFBRcasinoNmax(sp.Conf, µ, σ, γ1, γ2)
+	var BRciCF = pm.CFBRplayer(sp.Conf, µ, σ, γ1, γ2, ciCF)
+	var BRmaxCF = pm.CFBRcasinoMax(sp.Conf, µ, σ, γ1, γ2)
+	fmt.Fprintln(w)
+	fmt.Fprintf(w, "skew-adjusted bankroll and convergence:\n")
+	fmt.Fprintf(w, "for casino: Nmax[%.4g%%@CF] = %d, BR[Nmax@CF] = %.8g\n", sp.Conf*100, int(NmaxCF+0.5), BRmaxCF)
+	fmt.Fprintf(w, "for player: CI[%.4g%%@CF] = %d, BR[CI@CF] = %.8g\n", sp.Conf*100, int(ciCF+0.5), BRciCF)
 }
 
 func Print_spread(w io.Writer, sp *ScanPar, µ, D float64) {
@@ -253,8 +274,9 @@ func Print_raw(w io.Writer, sp *ScanPar, s MathSimulator) {
 func Print_all(w io.Writer, sp *ScanPar, s MathSimulator, µ, D float64) {
 	Print_delta(w, sp, s, µ, D)
 	Print_vi(w, sp, µ, D)
-	Print_ci(w, sp, µ, D)
 	Print_skew(w, sp, s, µ, D)
+	Print_ci(w, sp, µ, D)
+	Print_cicf(w, sp, s, µ, D)
 	Print_spread(w, sp, µ, D)
 	switch snap := s.(type) {
 	case *StatSnap:
@@ -267,7 +289,7 @@ func Print_all(w io.Writer, sp *ScanPar, s MathSimulator, µ, D float64) {
 }
 
 // "Feature Buy" calculation for freespins.
-func Print_bonusbuy(w io.Writer, sp *ScanPar, s MathSimulator, EV, µf, EKf float64) {
+func Print_bonusbuy(w io.Writer, sp *ScanPar, s MathSimulator, EV, m, µf, EKf float64) {
 	if !sp.IsBuy() {
 		return
 	}
@@ -275,7 +297,7 @@ func Print_bonusbuy(w io.Writer, sp *ScanPar, s MathSimulator, EV, µf, EKf floa
 	var Stf, _ = s.Stx()
 	var Lmr = Cfs / Cfg
 	var Wmtr = Stf / Cfs
-	var Wfg = Wmtr + Lmr/(1-EKf)*µf
+	var Wfg = Wmtr + m*Lmr/(1-EKf)*µf
 	var Cbuy = Wfg / EV
 	fmt.Fprintln(w)
 	fmt.Fprintf(w, "feature buy:\n")

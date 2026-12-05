@@ -139,7 +139,7 @@ Key libraries used in the project:
 
 Built-in reels scanner helps to get parsheet with math description. There is two key parameters for reels: expectation value and standard deviation. Expectation value presented as RTP (Return To Player) value in percentages, and shows payout for unlimited long series of spins. Standard deviation helps to evaluate RTP spread for limited series, point of convergence, bankroll for user for any case, bankroll for house.
 
-Let's examine the scan output values ​​using an example of `Gonzo's Quest` slot. *See [Mathematical Model: Single-Reel Set with Recursive Free Spins](https://github.com/slotopol/server/wiki/sole-reel-recursive) on project's wiki.*
+Let's examine the scan output values ​​using an example of `Gonzo's Quest` slot. *See [Mathematical Model: Single-Reel Set with Recursive Free Spins](https://github.com/slotopol/server/wiki/sole-reel-recursive) on project's wiki.* Calculations normalized with bet=1 per selected line.
 
 ```txt
 $ slot_debug scan -g=netent/gonzosquest -r=95 --full
@@ -151,13 +151,19 @@ base: µ = 90.41822%, σ[base] = 5.72795
 free: HRfg = 1/564.49, E[K] = 0.017715, q = 0.018035
 RTP = 90.418*(1 + 0.018035*3) = 95.310212%
 σ = 6.41938, CV = 6.73525, VI[95%] = 12.5818 (Medium-High)
-for casino: Nmax[95%] = 12673, bankroll[Nmax] = 594.33057
-for player: CI[95%] = 4Nmax = 50691, bankroll[CI] = 4754.6446
 
 skewness and kurtosis:
 µ3 = 5647.6, µ4 = 1.8208e+06
 γ1 = 21.349, γ2 = 1069.2
 Ncrit[95%] = 1
+
+bankroll and convergence:
+for casino: Nmax[95%] = 12673, BR[Nmax] = 594.33057
+for player: CI[95%] = 4Nmax = 50691, BR[CI] = 4754.6446
+
+skew-adjusted bankroll and convergence:
+for casino: Nmax[95%@CF] = 12709, BR[Nmax@CF] = 631.57061
+for player: CI[95%@CF] = 52304, BR[CI@CF] = 4827.9913
 
 RTP spread for spins number with confidence 95%:
     1000: 55.52% ... 135.10%
@@ -236,11 +242,11 @@ Here output means:
 
 * `Nmax[95%]` - point of maximum risk for the casino. Note: at the point of maximum casino risk, $N_{\max}$, the ratio of the player’s required bankroll to the casino’s maximum bankroll is a strict mathematical constant, equal to exactly 3:1.
 
-* `bankroll[Nmax]` - bankroll to provide coverage at the point of maximum risk for the casino.
+* `BR[Nmax]` - bankroll to provide coverage at the point of maximum risk for the casino.
 
 * `CI[95%]` - index of convergence, the point at which variance does not cover the loss in expected value. Player will never been in profit after this point with confidence 95%. After this point house gets clean yield.
 
-* `bankroll[CI]` - bankroll for player to get point of convergence. There is no mathematical reason for him to keep balance greater.
+* `BR[CI]` - bankroll for player to get point of convergence. There is no mathematical reason for him to keep balance greater.
 
 * `µ3` and `µ4` - central moments of the 3rd and 4th orders.
 

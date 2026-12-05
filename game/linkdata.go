@@ -91,8 +91,9 @@ const ( // print flags for slots
 	PF_jack   // info about progressive jackpots
 	PF_fg     // info for bonus reels
 	PF_vi     // volatility index
-	PF_ci     // convergence index
 	PF_skew   // skewness and kurtosis
+	PF_ci     // bankroll and convergence index
+	PF_cicf   // Cornish-Fisher adjusted metrics
 	PF_spread // RTP spread
 	PF_cm     // cascade metrics
 	PF_bucket // payout distribution buckets
@@ -232,12 +233,16 @@ func (sp *ScanPar) IsVI() bool {
 	return sp.PF&PF_vi != 0
 }
 
+func (sp *ScanPar) IsSkew() bool {
+	return sp.PF&PF_skew != 0
+}
+
 func (sp *ScanPar) IsCI() bool {
 	return sp.PF&PF_ci != 0
 }
 
-func (sp *ScanPar) IsSkew() bool {
-	return sp.PF&PF_skew != 0
+func (sp *ScanPar) IsCICF() bool {
+	return sp.PF&PF_cicf != 0
 }
 
 func (sp *ScanPar) IsSpread() bool {

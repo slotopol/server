@@ -13,16 +13,16 @@ func CI(z, µ, σ float64) float64 {
 	return nh * nh
 }
 
-// Casino bankroll requirement. Negative values ​​indicate
-// the absence of a necessary bankroll. Used 1-sided quantile.
-func BRcasino(z, µ, σ, N float64) float64 {
-	return z*σ*math.Sqrt(N) - N*(1.0-µ)
-}
-
 // Point of maximum casino bankroll exposure (Nmax). Used 1-sided quantile.
 func BRcasinoNmax(z, µ, σ float64) float64 {
 	var bm = z * σ / 2.0 / (1.0 - µ)
 	return bm * bm
+}
+
+// Casino bankroll requirement. Negative values ​​indicate
+// the absence of a necessary bankroll. Used 1-sided quantile.
+func BRcasino(z, µ, σ, N float64) float64 {
+	return z*σ*math.Sqrt(N) - N*(1.0-µ)
 }
 
 // Maximum casino bankroll for infinite spins. Used 1-sided quantile.
