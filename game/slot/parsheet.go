@@ -6,6 +6,12 @@ import (
 	"math"
 )
 
+type MiniGame struct {
+	ID   int
+	M, D float64
+	Name string
+}
+
 // Parsheet for simple slot model (without free games and bonuses).
 func Parsheet_simple(w io.Writer, sp *ScanPar, s MathSimulator) (float64, float64) {
 	var µ, D = EvD(s)
@@ -41,6 +47,53 @@ func Parsheet_solereelrecur(w io.Writer, sp *ScanPar, s MathSimulator, m float64
 	}
 	Print_all(w, sp, s, EV, DX)
 	Print_bonusbuy(w, sp, s, EV, m, µ, EK)
+	return EV, DX
+}
+
+func Parsheet_solereelrecurbon(w io.Writer, sp *ScanPar, ss *StatSnap, m float64, mg []MiniGame) (float64, float64) {
+	var N = ss.N()
+	var µ, D = EvD(ss)
+	var HRfg, EK, EK2 = Efs(ss)
+	var Etf, Etb = Etx(ss)
+	// mini-games
+	var µmini, Dmini, cb float64
+	for _, b := range mg {
+		var c = ss.Cb(b.ID)
+		var p = c / N
+		µmini += p * b.M
+		Dmini += p * (b.D + b.M*b.M)
+		cb += c
+	}
+	Dmini -= µmini * µmini
+	var µb = µmini / (cb / N)
+	// covariance
+	var Cxy = Etb*µb - µ*µmini
+	var Cxk = Etf - µ*EK
+	var Cyk = -µmini * EK
+	// variance
+	var µspin = µ + µmini
+	var Dspin = D + Dmini + 2*Cxy
+	var VarK = EK2 - EK*EK
+	var SEK = 1 / (1 - EK)
+	var q = EK * SEK
+	var VarNfg = VarK * SEK * SEK * SEK
+	var EV = µspin * (1 + m*q)
+	var DX = Dspin*(1+q*m*m) + m*m*µspin*µspin*VarNfg + 2*m*µspin*SEK*(Cxk+Cyk)*(1+q*m)
+	if sp.IsMain() {
+		fmt.Fprintf(w, "base: µ = %.8g%%, σ[base] = %.6g\n", µ*100, math.Sqrt(D))
+		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, q = %.5g\n", 1/HRfg, EK, q)
+		for _, b := range mg {
+			var HR = ss.Cb(b.ID) / N
+			fmt.Fprintf(w, "%s: HRbon = 1/%.5g, µ[bon] = %.5g, σ[bon] = %.5g\n", b.Name, 1/HR, b.M, math.Sqrt(b.D))
+		}
+		if m > 1 {
+			fmt.Fprintf(w, "RTP = (%.5g + %.5g)*(1 + %.5g*%.5g) = %.8g%%\n", µ*100, µmini*100, q, m, EV*100)
+		} else {
+			fmt.Fprintf(w, "RTP = (%.5g + %.5g)*(1 + %.5g) = %.8g%%\n", µ*100, µmini*100, q, EV*100)
+		}
+	}
+	Print_all(w, sp, ss, EV, DX)
+	Print_bonusbuy(w, sp, ss, EV, m, µ, EK)
 	return EV, DX
 }
 

@@ -9,18 +9,6 @@ import (
 	"github.com/slotopol/server/game/slot"
 )
 
-var Emje float64 // Eldorado game 1 spin calculated expectation
-
-// Eldorado expectation.
-func ExpEldorado() {
-	var sum float64
-	for _, v := range Eldorado {
-		sum += v
-	}
-	Emje = sum / float64(len(Eldorado))
-	fmt.Printf("eldorado 1 spin: count = %d, E = %g\n", len(Eldorado), Emje)
-}
-
 var Emjm float64 // Monopoly game calculated expectation
 
 func ExpMonopoly() {
@@ -82,7 +70,6 @@ func ExpMonopoly() {
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("*bonus games calculations*\n")
-	ExpEldorado()
 	ExpMonopoly()
 	fmt.Printf("*reels calculations*\n")
 	var g = NewGame(sp.Sel)

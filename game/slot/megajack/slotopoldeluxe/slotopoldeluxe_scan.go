@@ -12,7 +12,6 @@ import (
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("*bonus games calculations*\n")
-	slotopol.ExpEldorado()
 	slotopol.ExpMonopoly()
 	fmt.Printf("*reels calculations*\n")
 	var g = NewGame(sp.Sel)

@@ -9,36 +9,6 @@ import (
 	"github.com/slotopol/server/game/slot"
 )
 
-var (
-	EVbot float64 // expectation of 1 bottle
-	EVmjc float64 // Bottle game calculated expectation
-)
-
-func ExpBottle() {
-	// avr 1 bottle gain
-	EVbot = 0
-	for _, v := range Bottles {
-		EVbot += float64(v)
-	}
-	EVbot /= float64(len(Bottles))
-
-	// expectation
-	var E float64
-	var n = 0
-	for i := 0; i < len(Bottles); i++ {
-		for j := i + 1; j < len(Bottles); j++ {
-			if Bottles[i] == Bottles[j] {
-				E += float64(Bottles[i]) * 4
-			} else {
-				E += float64(Bottles[i] + Bottles[j])
-			}
-			n++
-		}
-	}
-	E /= float64(n)
-	EVmjc = E
-}
-
 func CalcStatBon(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var gf = NewGame(sp.Sel)
 	gf.FSR = 15 // set free spins mode
@@ -51,7 +21,7 @@ func CalcStatBon(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		var sq = 1 / (1 - q)
 		var HRmjc = sf.Cb(mjc) / N
 		var qmjc = HRmjc / float64(gf.Sel)
-		var rtpmjc = EVmjc * qmjc
+		var rtpmjc = Emjc * qmjc
 		var rtp = sq * (µ + rtpmjc)
 		fmt.Fprintf(w, "symbols: µ = %.8g%%\n", µ*100)
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 1/HRfg, q, sq)
@@ -68,9 +38,6 @@ func CalcStatBon(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 }
 
 func CalcStatReg(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
-	fmt.Printf("\n*bonus games calculations*\n")
-	ExpBottle()
-	fmt.Printf("len = %d, avr bottle gain = %.5g, EV = %g\n", len(Bottles), EVbot, EVmjc)
 	fmt.Printf("*free games calculations*\n")
 	var rtpfs, _ = CalcStatBon(ctx, sp)
 	if ctx.Err() != nil {
@@ -88,7 +55,7 @@ func CalcStatReg(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		var sq = 1 / (1 - q)
 		var HRmjc = sr.Cb(mjc) / N
 		var qmjc = HRmjc / float64(gr.Sel)
-		var rtpmjc = EVmjc * qmjc
+		var rtpmjc = Emjc * qmjc
 		var rtp = µ + rtpmjc + q*rtpfs
 		fmt.Fprintf(w, "symbols: µ = %.8g%%\n", µ*100)
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 1/HRfg, q, sq)

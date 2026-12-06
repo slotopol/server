@@ -9,17 +9,20 @@ for i = 1,#t do
 end
 m = m / #t
 
-local M = 0
-local n = 0
+local N, S, Q = 0, 0, 0
+local pay
 for i = 1,#t do
 	for j = i+1,#t do
 		if t[i] == t[j] then
-			M = M + t[i]*4
+			pay = t[i]*4
 		else
-			M = M + t[i]+t[j]
+			pay = t[i]+t[j]
 		end
-		n = n + 1
+		N = N + 1
+		S = S + pay
+		Q = Q + pay*pay
 	end
 end
-M = M / n
-print(string.format("len = %d, count = %d, avr bottle gain = %g, M = %g", #t, n, m, M))
+local E = S/N
+local D = Q/N - E*E
+print(string.format("len = %d, count = %d, avr bottle gain = %g, E = %g, D = %g", #t, N, m, E, D))
