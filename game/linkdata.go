@@ -101,6 +101,7 @@ const ( // print flags for slots
 	PF_cas    // cascades contribution to payouts
 	PF_buy    // feature buy
 	PF_raw    // simulator raw data
+	PF_affix  = PF_main + PF_fg + PF_vi + PF_raw
 )
 
 type (
@@ -215,6 +216,12 @@ func (ad *AlgDescr) FindClosest(mrtp float64) (rtp float64) {
 		}
 	}
 	return
+}
+
+func (sp *ScanPar) Affix() *ScanPar {
+	var a = *sp
+	a.PF &= PF_affix
+	return &a
 }
 
 func (sp *ScanPar) IsMain() bool {

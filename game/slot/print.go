@@ -169,24 +169,25 @@ func Print_buckets(w io.Writer, sp *ScanPar, ss *StatSnap, µ float64) {
 	if !sp.IsBucket() {
 		return
 	}
+	var printline = func(title string, hr, r float64) {
+		if hr > 0 {
+			fmt.Fprintf(w, "%s: 1/%#.5g, %s %s\n", title, 1/hr, p5f(r*100), p5f(r*100*µ))
+		} else {
+			fmt.Fprintf(w, "%s:        0, %s %s\n", title, p5f(0), p5f(0))
+		}
+	}
 	var N = ss.N()
 	var Σ = ss.Sd[1] + ss.Sd[2] + ss.Sd[3] + ss.Sd[4] + ss.Sd[5]
-	var HR0 = float64(ss.Cd[0]) / N
-	var HR1, R1 = float64(ss.Cd[1]) / N, ss.Sd[1] / Σ
-	var HR2, R2 = float64(ss.Cd[2]) / N, ss.Sd[2] / Σ
-	var HR3, R3 = float64(ss.Cd[3]) / N, ss.Sd[3] / Σ
-	var HR4, R4 = float64(ss.Cd[4]) / N, ss.Sd[4] / Σ
-	var HR5, R5 = float64(ss.Cd[5]) / N, ss.Sd[5] / Σ
 	var HRwin = float64(ss.Cd[1]+ss.Cd[2]+ss.Cd[3]+ss.Cd[4]+ss.Cd[5]) / N
 	fmt.Fprintln(w)
 	fmt.Fprintf(w, "payout distribution buckets:\n")
 	fmt.Fprintf(w, "     interval     hit-rate  rate%%  rtp%%\n")
-	fmt.Fprintf(w, "   0 <dead spin>: 1/%#.5g, %s %s\n", 1/HR0, p5f(0), p5f(0))
-	fmt.Fprintf(w, "  1x <lower bet>: 1/%#.5g, %s %s\n", 1/HR1, p5f(R1*100), p5f(R1*100*µ))
-	fmt.Fprintf(w, "  5x <small win>: 1/%#.5g, %s %s\n", 1/HR2, p5f(R2*100), p5f(R2*100*µ))
-	fmt.Fprintf(w, " 20x <midst win>: 1/%#.5g, %s %s\n", 1/HR3, p5f(R3*100), p5f(R3*100*µ))
-	fmt.Fprintf(w, "100x < big win >: 1/%#.5g, %s %s\n", 1/HR4, p5f(R4*100), p5f(R4*100*µ))
-	fmt.Fprintf(w, "mega <super win>: 1/%#.5g, %s %s\n", 1/HR5, p5f(R5*100), p5f(R5*100*µ))
+	printline("   0 <dead spin>", float64(ss.Cd[0])/N, 0)
+	printline("  1x <lower bet>", float64(ss.Cd[1])/N, ss.Sd[1]/Σ)
+	printline("  5x <small win>", float64(ss.Cd[2])/N, ss.Sd[2]/Σ)
+	printline(" 20x <midst win>", float64(ss.Cd[3])/N, ss.Sd[3]/Σ)
+	printline("100x < big win >", float64(ss.Cd[4])/N, ss.Sd[4]/Σ)
+	printline("mega <super win>", float64(ss.Cd[5])/N, ss.Sd[5]/Σ)
 	fmt.Fprintf(w, "HRwin = 1/%.5g\n", 1/HRwin)
 }
 

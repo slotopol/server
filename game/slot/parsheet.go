@@ -157,46 +157,6 @@ func Parsheet_solereelrecurbon(w io.Writer, sp *ScanPar, ss *StatSnap, m float64
 	return EV, DX
 }
 
-// Parsheet to calculate bonus reel in dual-reel set model on simple case.
-func Parsheet_affixsimple(w io.Writer, sp *ScanPar, s MathSimulator) (float64, float64) {
-	var µ, D = EvD(s)
-	if sp.IsFG() {
-		fmt.Fprintf(w, "RTP = %.8g%%\n", µ*100)
-	}
-	Print_delta(w, sp, s, µ, D)
-	Print_vi(w, sp, µ, D)
-	Print_ci(w, sp, µ, D)
-	return µ, D
-}
-
-// Parsheet to calculate bonus reel in dual-reel set model with recursive re-triggers.
-func Parsheet_affixrecur(w io.Writer, sp *ScanPar, s MathSimulator) (float64, float64) {
-	const m = 1
-	var µ, D = EvD(s)
-	var HRfg, EK, EK2 = Efs(s)
-	var Etf, _ = Etx(s)
-	var VarK = EK2 - EK*EK
-	var SEK = 1 / (1 - EK)
-	var q = EK * SEK
-	var VarNfg = VarK * SEK * SEK * SEK
-	var Cxk = Etf - µ*EK
-	var EV = µ * (1 + m*q)
-	var DX = D*(1+q*m*m) + m*m*µ*µ*VarNfg + 2*m*µ*SEK*Cxk*(1+q*m)
-	if sp.IsFG() {
-		fmt.Fprintf(w, "base: µ = %.8g%%, σ[base] = %.6g\n", µ*100, math.Sqrt(D))
-		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, q = %.5g\n", 1/HRfg, EK, q)
-		if m > 1 {
-			fmt.Fprintf(w, "RTP = %.5g*(1 + %.5g*%.5g) = %.8g%%\n", µ*100, q, m, EV*100)
-		} else {
-			fmt.Fprintf(w, "RTP = %.5g*(1 + %.5g) = %.8g%%\n", µ*100, q, EV*100)
-		}
-	}
-	Print_delta(w, sp, s, EV, DX)
-	Print_vi(w, sp, EV, DX)
-	Print_ci(w, sp, EV, DX)
-	return EV, DX
-}
-
 // Parsheet for model with different reel lengths, independent counters
 // for each set, recursive re-triggers within bonus spins (which evaluate
 // on the bonus reel set), and a multiplier `m` applied to bonus spins.
@@ -246,9 +206,7 @@ func Parsheet_affixonce(w io.Writer, sp *ScanPar, s MathSimulator, Lr, Lf float6
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, E[K2] = %.5g\n", 1/HRfg, EK, EK2)
 		fmt.Fprintf(w, "RTP = %.5g*(1+%.5g) = %.8g%%\n", µ*100, Pre*Lf/Lr, EV*100)
 	}
-	Print_delta(w, sp, s, EV, DX)
-	Print_vi(w, sp, EV, DX)
-	Print_ci(w, sp, EV, DX)
+	Print_all(w, sp, s, EV, DX)
 	return µ, D
 }
 
