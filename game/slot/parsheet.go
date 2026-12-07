@@ -8,7 +8,8 @@ import (
 
 type MiniGame struct {
 	ID   int
-	M, D float64
+	E, D float64
+	Line bool
 	Name string
 }
 
@@ -20,6 +21,51 @@ func Parsheet_simple(w io.Writer, sp *ScanPar, s MathSimulator) (float64, float6
 	}
 	Print_all(w, sp, s, µ, D)
 	return µ, D
+}
+
+func Parsheet_simplebon(w io.Writer, sp *ScanPar, ss *StatSnap, mg []MiniGame) (float64, float64) {
+	var N = ss.N()
+	var µ, D = EvD(ss)
+	var _, Etb = Etx(ss)
+	// mini-games
+	var µmini, Dmini, cb float64
+	for _, b := range mg {
+		var c = ss.Cb(b.ID)
+		var p = c / N
+		if b.Line {
+			p /= float64(sp.Sel)
+		}
+		µmini += p * b.E
+		Dmini += p * (b.D + b.E*b.E)
+		cb += c
+	}
+	Dmini -= µmini * µmini
+	var HRmini = cb / N
+	var µb = µmini / HRmini
+	// covariance
+	var Cxy = Etb*µb - µ*µmini
+	// result
+	var EV = µ + µmini
+	var DX = D + Dmini + 2*Cxy
+	if sp.IsMain() {
+		fmt.Fprintf(w, "base: µ = %.8g%%, σ[base] = %.6g\n", µ*100, math.Sqrt(D))
+		for _, b := range mg {
+			var p = ss.Cb(b.ID) / N
+			if b.Line {
+				p /= float64(sp.Sel)
+			}
+			var µi = p * b.E
+			var Di = p * b.D
+			var HRi = ss.Cb(b.ID) / N
+			fmt.Fprintf(w, "%s: HRbon = 1/%.5g, µ[bon] = %.5g%%, σ[bon] = %.5g, Cbuy = %.5g\n", b.Name, 1/HRi, µi*100, math.Sqrt(Di), b.E/EV)
+		}
+		if len(mg) > 1 {
+			fmt.Fprintf(w, "HRmini = 1/%.5g, µ[mini] = %.5g%%, σ[mini] = %.5g\n", 1/HRmini, µmini*100, math.Sqrt(Dmini))
+		}
+		fmt.Fprintf(w, "RTP = %.5g + %.5g = %.8g%%\n", µ*100, µmini*100, EV*100)
+	}
+	Print_all(w, sp, ss, EV, DX)
+	return EV, DX
 }
 
 // Parsheet for model with identical rules and symbol payout structures
@@ -60,12 +106,16 @@ func Parsheet_solereelrecurbon(w io.Writer, sp *ScanPar, ss *StatSnap, m float64
 	for _, b := range mg {
 		var c = ss.Cb(b.ID)
 		var p = c / N
-		µmini += p * b.M
-		Dmini += p * (b.D + b.M*b.M)
+		if b.Line {
+			p /= float64(sp.Sel)
+		}
+		µmini += p * b.E
+		Dmini += p * (b.D + b.E*b.E)
 		cb += c
 	}
 	Dmini -= µmini * µmini
-	var µb = µmini / (cb / N)
+	var HRmini = cb / N
+	var µb = µmini / HRmini
 	// covariance
 	var Cxy = Etb*µb - µ*µmini
 	var Cxk = Etf - µ*EK
@@ -77,14 +127,24 @@ func Parsheet_solereelrecurbon(w io.Writer, sp *ScanPar, ss *StatSnap, m float64
 	var SEK = 1 / (1 - EK)
 	var q = EK * SEK
 	var VarNfg = VarK * SEK * SEK * SEK
+	// result
 	var EV = µspin * (1 + m*q)
 	var DX = Dspin*(1+q*m*m) + m*m*µspin*µspin*VarNfg + 2*m*µspin*SEK*(Cxk+Cyk)*(1+q*m)
 	if sp.IsMain() {
 		fmt.Fprintf(w, "base: µ = %.8g%%, σ[base] = %.6g\n", µ*100, math.Sqrt(D))
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, q = %.5g\n", 1/HRfg, EK, q)
 		for _, b := range mg {
-			var HR = ss.Cb(b.ID) / N
-			fmt.Fprintf(w, "%s: HRbon = 1/%.5g, µ[bon] = %.5g, σ[bon] = %.5g\n", b.Name, 1/HR, b.M, math.Sqrt(b.D))
+			var p = ss.Cb(b.ID) / N
+			if b.Line {
+				p /= float64(sp.Sel)
+			}
+			var µi = p * b.E
+			var Di = p * (b.D + b.E*b.E)
+			var HRi = ss.Cb(b.ID) / N
+			fmt.Fprintf(w, "%s: HRbon = 1/%.5g, µ[bon] = %.5g%%, σ[bon] = %.5g\n", b.Name, 1/HRi, µi*100, math.Sqrt(Di))
+		}
+		if len(mg) > 1 {
+			fmt.Fprintf(w, "HRmini = 1/%.5g, µ[mini] = %.5g%%, σ[mini] = %.5g\n", 1/HRmini, µmini*100, math.Sqrt(Dmini))
 		}
 		if m > 1 {
 			fmt.Fprintf(w, "RTP = (%.5g + %.5g)*(1 + %.5g*%.5g) = %.8g%%\n", µ*100, µmini*100, q, m, EV*100)

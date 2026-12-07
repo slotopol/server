@@ -2,15 +2,17 @@ package champagne
 
 import "github.com/slotopol/server/game/slot"
 
+// calculation see at generator/prov/megajack/fizz.lua
 const (
-	Emjc = 168   // Bottle game calculated expectation
-	Dmjc = 24136 // Bottle game calculated variance
+	Emjc = 168             // Bottle game calculated expectation
+	Dmjc = 26817.777777778 // Bottle game calculated variance
 )
 
 var MgFizz = slot.MiniGame{
 	ID:   mjc,
-	M:    Emjc,
+	E:    Emjc,
 	D:    Dmjc,
+	Line: true,
 	Name: "fizz",
 }
 
@@ -43,8 +45,9 @@ func ChampagneSpawn(rng *slot.Rand, bet float64) (any, float64) {
 	return res, bet * cash
 }
 
+// Welford's algorithm
 func CalcFizz() (µ float64, D float64) {
-	var N, S, Q float64
+	var N, cm, m2 float64
 	for i := 0; i < len(Bottles); i++ {
 		for j := i + 1; j < len(Bottles); j++ {
 			var pay float64
@@ -54,11 +57,13 @@ func CalcFizz() (µ float64, D float64) {
 				pay = float64(Bottles[i] + Bottles[j])
 			}
 			N++
-			S += pay
-			Q += pay * pay
+			var delta1 = pay - cm
+			cm += delta1 / N
+			var delta2 = pay - cm
+			m2 += delta1 * delta2
 		}
 	}
-	µ = S / N
-	D = Q/N - µ*µ
-	return µ, D
+	µ = cm
+	D = m2 / (N - 1)
+	return
 }

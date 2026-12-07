@@ -87,12 +87,22 @@ printreel(reelgen(1))
 print "reel 2, 3, 4, 5"
 printreel(reelgen(2))
 
-local lsm = {
+local wheel = {
 	10, 10, 10, 10, 10, 25, 25, 25, 50, 50, 50, 100, 200, 300, 1000,
 }
-local Els = 0
-for _, v in ipairs(lsm) do
-	Els = Els + v
+
+-- Welford's algorithm
+local N, cm, m2 = 0, 0, 0
+local delta1, delta2
+for _, v in ipairs(wheel) do
+	N = N + 1
+	delta1 = v - cm
+	cm = cm + delta1/N
+	delta2 = v - cm
+	m2 = m2 + delta1*delta2
 end
-Els = Els/#lsm
-print(string.format("Els = %g, len = %d", Els, #lsm))
+local E = cm
+local D = m2/(N-1)
+
+-- len = 15, count = 15, E = 125.0, D = 65392.857142857, sigma = 255.72027127871
+print(string.format("len = %d, count = %d, E = %s, D = %s, sigma = %s", #wheel, N, E, D, math.sqrt(D)))

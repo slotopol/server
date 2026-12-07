@@ -97,7 +97,9 @@ end
 local function bruteforce()
 	local b1, b2, b3, b4, b5 = {}, {}, {}, {}, {}
 	local bon = {b1, b2, b3, b4, b5}
-	local E = 0
+	local N = 2 * 6 * 24 * 120 * 720 -- 24883200
+	local S, Q = 0, 0
+	local p, m, pm
 	for _, lev1 in sequence{1, 2, 3, 4, 5, 6} do
 		b1[1], b1[2], b1[3], b1[4], b1[5], b1[6] =
 			t1[lev1[1]], t1[lev1[2]], t1[lev1[3]], t1[lev1[4]], t1[lev1[5]], t1[lev1[6]]
@@ -113,35 +115,48 @@ local function bruteforce()
 					for _, lev5 in sequence{1, 2} do
 						b5[1], b5[2] =
 							t5[lev5[1]], t5[lev5[2]]
-						local p, m = calcbon(bon)
-						E = E + p*m
+						p, m = calcbon(bon)
+						pm = p*m
+						S = S + pm
+						Q = Q + pm*pm
 					end
 				end
 			end
 		end
 	end
-	local n = 2 * 6 * 24 * 120 * 720 -- 24883200
-	return E/n
+	local E = S/N
+	local D = Q/N - E*E
+	local sigma = math.sqrt(D)
+	-- E = 50.0, D = 3064.7972222222, sigma = 55.36061074647
+	print(string.format("E = %s, D = %s, sigma = %s", E, D, sigma))
+	return E, D
 end
 
 local function montecarlo()
-	local E = 0
-	local n = 10000000
+	local N = 10000000
+	local S, Q = 0, 0
 	local bon = {t1, t2, t3, t4, t5}
-	for _ = 1, n do
-		shuffle(bon[1])
-		shuffle(bon[2])
-		shuffle(bon[3])
-		shuffle(bon[4])
-		shuffle(bon[5])
-		local p, m = calcbon(bon)
-		E = E + p*m
+	local p, m, pm
+	for _ = 1, N do
+		shuffle(t1)
+		shuffle(t2)
+		shuffle(t3)
+		shuffle(t4)
+		shuffle(t5)
+		p, m = calcbon(bon)
+		pm = p*m
+		S = S + pm
+		Q = Q + pm*pm
 	end
-	return E/n
+	local E = S/N
+	local D = Q/N - E*E
+	local Z = 1.9599639845400534 -- Z[95%]
+	local sigma = math.sqrt(D)
+	local delta = Z*sigma/math.sqrt(N)
+	-- E = 50.00257045, D = 3065.6868867178, sigma = 55.368645339378, delta[95%] = 0.034317211326779
+	print(string.format("E = %s, D = %s, sigma = %s, delta[95%%] = %s", E, D, sigma, delta))
+	return E, D
 end
 
-local E = bruteforce()
-local _ = montecarlo
-
--- Ebon:	50
-print("Ebon:", E)
+bruteforce()
+--montecarlo()

@@ -5,32 +5,36 @@ import (
 )
 
 const (
-	Emje = 106   // Eldorado game 1 spin calculated expectation
-	Dmje = 47299 // Eldorado game 1 spin calculated variance
+	Emje = 106             // Eldorado game 1 spin calculated expectation
+	Dmje = 49788.421052632 // Eldorado game 1 spin calculated variance
 )
 
 var MgSpin1 = slot.MiniGame{
 	ID:   mje1,
-	M:    Emje * 1,
+	E:    Emje * 1,
 	D:    Dmje * 1,
+	Line: true,
 	Name: "spin1",
 }
 var MgSpin3 = slot.MiniGame{
 	ID:   mje3,
-	M:    Emje * 3,
+	E:    Emje * 3,
 	D:    Dmje * 3,
+	Line: true,
 	Name: "spin3",
 }
 var MgSpin6 = slot.MiniGame{
 	ID:   mje6,
-	M:    Emje * 6,
+	E:    Emje * 6,
 	D:    Dmje * 6,
+	Line: true,
 	Name: "spin6",
 }
 var MgSpin9 = slot.MiniGame{
 	ID:   mje9,
-	M:    Emje * 9,
+	E:    Emje * 9,
 	D:    Dmje * 9,
+	Line: true,
 	Name: "spin9",
 }
 
@@ -77,14 +81,17 @@ func EldoradoSpawn(rng *slot.Rand, bet float64, spins int) (any, float64) {
 	return res, pay
 }
 
+// Welford's algorithm
 func CalcEldorado() (µ float64, D float64) {
-	var N, S, Q float64
+	var N, cm, m2 float64
 	for _, pay := range Eldorado {
 		N++
-		S += pay
-		Q += pay * pay
+		var delta1 = pay - cm
+		cm += delta1 / N
+		var delta2 = pay - cm
+		m2 += delta1 * delta2
 	}
-	µ = S / N
-	D = Q/N - µ*µ
-	return µ, D
+	µ = cm
+	D = m2 / (N - 1)
+	return
 }

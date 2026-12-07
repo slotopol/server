@@ -1,6 +1,24 @@
 package slotopol
 
-import "github.com/slotopol/server/game/slot"
+import (
+	"fmt"
+	"math"
+
+	"github.com/slotopol/server/game/slot"
+)
+
+const (
+	Emjm = 286.605974222687   // Monopoly game calculated expectation
+	Dmjm = 15529.196502660126 // Monopoly game calculated variance
+)
+
+var MgMonopoly = slot.MiniGame{
+	ID:   mjm,
+	E:    Emjm,
+	D:    Dmjm,
+	Line: true,
+	Name: "monopoly",
+}
 
 type MonCell struct {
 	Mult float64 `json:"mult" yaml:"mult" xml:"mult,attr"` // bet multiplier
@@ -8,8 +26,8 @@ type MonCell struct {
 	Dice bool    `json:"dice" yaml:"dice" xml:"dice,attr"` // is here multiply on dice value
 }
 
-// count = 279936, sum = 80231330, avr = 286.60597422268, zerocount = 1, p(zero) = 0.00035722450845908%
-// variance = 15529.19650266, σ = 124.61619679103, limits = 161.98977743165...411.22217101371
+// monopoly: N = 279936, Nz = 1, HR[zero] = 1/279936
+// monopoly: µ = 286.605974222687, D = 15529.196502660126, σ = 124.61619679102763
 var Monopoly = []MonCell{
 	{5, 0, false},   //  1, x5
 	{15, 0, false},  //  2, x15
@@ -70,4 +88,65 @@ func MonopolySpawn(rng *slot.Rand, bet float64) (any, float64) {
 		cash = 5000
 	}
 	return res, bet * cash
+}
+
+// Welford's algorithm
+func CalcMonopoly() (µ float64, D float64) {
+	var dices = [7]int{1, 1, 1, 1, 1, 1, 1}
+	var Nz float64
+	var N, cm, m2 float64
+	var pos int
+	var win, sum float64
+	for i1 := 1; i1 <= 6; i1++ {
+		for i2 := 1; i2 <= 6; i2++ {
+			for i3 := 1; i3 <= 6; i3++ {
+				for i4 := 1; i4 <= 6; i4++ {
+					for i5 := 1; i5 <= 6; i5++ {
+						for i6 := 1; i6 <= 6; i6++ {
+							for i7 := 1; i7 <= 6; i7++ {
+								pos, sum = 1, 0
+								for j := 0; j < 7; j++ {
+									pos = (pos+dices[j]-1)%20 + 1
+									if Monopoly[pos-1].Jump > 0 {
+										win = Monopoly[Monopoly[pos-1].Jump-1].Mult
+									} else {
+										win = Monopoly[pos-1].Mult
+									}
+									if Monopoly[pos-1].Dice {
+										win *= float64(dices[j])
+									}
+									if Monopoly[pos-1].Jump > 0 {
+										pos = Monopoly[pos-1].Jump
+									}
+									sum += win
+								}
+								if sum == 0 {
+									sum += 5000
+									Nz++
+								}
+								N++
+								var delta1 = sum - cm
+								cm += delta1 / N
+								var delta2 = sum - cm
+								m2 += delta1 * delta2
+
+								dices[6] = dices[6]%6 + 1
+							}
+							dices[5] = dices[5]%6 + 1
+						}
+						dices[4] = dices[4]%6 + 1
+					}
+					dices[3] = dices[3]%6 + 1
+				}
+				dices[2] = dices[2]%6 + 1
+			}
+			dices[1] = dices[1]%6 + 1
+		}
+		dices[0] = dices[0]%6 + 1
+	}
+	µ = cm
+	D = m2 / (N)
+	fmt.Printf("monopoly: N = %g, Nz = %g, HR[zero] = 1/%d\n", N, Nz, int(N/Nz+0.5))
+	fmt.Printf("monopoly: µ = %g, D = %g, σ = %g\n", µ, D, math.Sqrt(D))
+	return
 }

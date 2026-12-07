@@ -2,6 +2,20 @@ package cashfarm
 
 import "github.com/slotopol/server/game/slot"
 
+// calculation see at generator/prov/novomatic/cashfarmbon.lua
+const (
+	Efarm = 50.0
+	Dfarm = 3064.7972222222
+)
+
+var MgFarm = slot.MiniGame{
+	ID:   farmbn,
+	E:    Efarm,
+	D:    Dfarm,
+	Line: false,
+	Name: "farm",
+}
+
 type CT int
 
 const (
