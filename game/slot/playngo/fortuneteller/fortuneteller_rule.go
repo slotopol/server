@@ -11,7 +11,7 @@ import (
 const (
 	sn              = 12 // number of symbols
 	wild, scat, bon = 1, 2, 3
-	cbn             = 1 // cards bonus
+	cards           = 1 // cards bonus
 )
 
 var ReelsMap slot.ReelsMap[slot.Reelx]
@@ -198,7 +198,7 @@ func (g *Game) ScanScattersReg(wins *slot.Wins) {
 			Sym: bon,
 			Num: count,
 			XY:  g.SymPos(bon),
-			BID: cbn,
+			BID: cards,
 		})
 	}
 }
@@ -211,7 +211,7 @@ func (g *Game) ScanScattersBon(wins *slot.Wins) {
 			Sym: bon,
 			Num: count,
 			XY:  g.SymPos(bon),
-			BID: cbn,
+			BID: cards,
 		})
 	}
 }
@@ -223,6 +223,15 @@ func (g *Game) GetReels(mrtp float64) slot.Reelx {
 
 func (g *Game) Spin(rng *slot.Rand, mrtp float64) {
 	g.SpinReels(rng, g.GetReels(mrtp))
+}
+
+func (g *Game) Spawn(rng *slot.Rand, wins slot.Wins, fund, mrtp float64) {
+	for i, wi := range wins {
+		switch wi.BID {
+		case cards:
+			wins[i].Bon, wins[i].Pay = CardsSpawn(rng, g.Bet)
+		}
+	}
 }
 
 func (g *Game) SetSel(sel int) error {

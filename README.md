@@ -139,7 +139,7 @@ Key libraries used in the project:
 
 Built-in reels scanner helps to get parsheet with math description. There is two key parameters for reels: expectation value and standard deviation. Expectation value presented as RTP (Return To Player) value in percentages, and shows payout for unlimited long series of spins. Standard deviation helps to evaluate RTP spread for limited series, point of convergence, bankroll for user for any case, bankroll for house.
 
-Let's examine the scan output values ​​using an example of `Gonzo's Quest` slot. *See [Mathematical Model: Single-Reel Set with Recursive Free Spins](https://github.com/slotopol/server/wiki/sole-reel-recursive) on project's wiki.* Calculations normalized with bet=1 per selected line.
+Let's examine the scan output values ​​using an example of `Gonzo's Quest` slot. *See [Mathematical Model: Single-Reel Set with Recursive Free Spins](https://github.com/slotopol/server/wiki/single-reel-recursive) on project's wiki.* Calculations normalized with bet=1 per selected line.
 
 ```txt
 $ slot_debug scan -g=netent/gonzosquest -r=95 --full

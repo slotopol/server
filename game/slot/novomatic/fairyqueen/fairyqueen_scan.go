@@ -106,6 +106,8 @@ func BruteForce5x3es3(ctx context.Context, sp *slot.ScanPar, s slot.Simulator, g
 	}
 }
 
+// custom parsheet
+
 func CalcStatBon(ctx context.Context, sp *slot.ScanPar, es slot.Sym) (float64, float64, float64) {
 	var g = NewGame(sp.Sel)
 	g.FSR = 10 // set free spins mode
@@ -132,7 +134,7 @@ func CalcStatBon(ctx context.Context, sp *slot.ScanPar, es slot.Sym) (float64, f
 		var q = EK
 		var sq = 1 / (1 - q)
 		if q > 0 {
-			fmt.Fprintf(w, "symbols: µ = %.8g%%\n", rtpsym*100)
+			fmt.Fprintf(w, "base: µ = %.8g%%\n", rtpsym*100)
 			fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 1/HRfg, q, sq)
 		}
 		fmt.Fprintf(w, "RTP[%d] = %.8g%%\n", es, rtpsym*100)
@@ -156,33 +158,32 @@ func CalcStatBon(ctx context.Context, sp *slot.ScanPar, es slot.Sym) (float64, f
 		}
 	}()
 	var N = s.N()
-	var rtp, σ = calc(os.Stdout)
+	var EV, DX = calc(os.Stdout)
 	var q = float64(s.A[0].Cfs) / N
-	return rtp, σ, q
+	return EV, DX, q
 }
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(1/2) bonus reels calculations\n")
-	var rtpe, qe [sn]float64
+	var µe, EKe [sn]float64
 	var es slot.Sym
 	for es = 2; es <= scat; es++ {
 		fmt.Printf("*calculations for expanding symbol [%d]*\n", es)
-		rtpe[es-1], _, qe[es-1] = CalcStatBon(ctx, sp, es)
+		µe[es-1], _, EKe[es-1] = CalcStatBon(ctx, sp, es)
 		if ctx.Err() != nil {
 			return 0, 0
 		}
 	}
-	var rtpsym, qfs float64
+	var Ne = float64(len(ReelExpSym))
+	var µf, EKf float64
 	for _, es := range ReelExpSym {
-		rtpsym += rtpe[es-1]
-		qfs += qe[es-1]
+		µf += µe[es-1] / Ne
+		EKf += EKe[es-1] / Ne
 	}
-	rtpsym /= float64(len(ReelExpSym))
-	qfs /= float64(len(ReelExpSym))
-	var sqfs = 1 / (1 - qfs)
-	var rtpfs = sqfs * rtpsym
-	fmt.Printf("free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 10/qfs, qfs, sqfs)
-	fmt.Printf("RTPfs = sq*rtp(sym) = %.5g*%.5g = %.8g%%\n", sqfs, rtpsym*100, rtpfs*100)
+	var SEK = 1 / (1 - EKf)
+	var rtpfs = SEK * µf
+	fmt.Printf("free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 10/EKf, EKf, SEK)
+	fmt.Printf("RTPfs = sq*rtp(sym) = %.5g*%.5g = %.8g%%\n", SEK, µf*100, rtpfs*100)
 
 	fmt.Printf("\n(2/2) regular reels calculations\n")
 	var g = NewGame(sp.Sel)
@@ -196,7 +197,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		var q = EK
 		var sq = 1 / (1 - q)
 		var rtp = rtpsym + q*rtpfs
-		fmt.Fprintf(w, "symbols: µ = %.8g%%\n", rtpsym*100)
+		fmt.Fprintf(w, "base: µ = %.8g%%\n", rtpsym*100)
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 1/HRfg, q, sq)
 		fmt.Fprintf(w, "RTP = %.5g(sym) + %.5g*%.5g(fg) = %.8g%%\n", rtpsym*100, q, rtpfs*100, rtp*100)
 		return rtp, math.NaN()
