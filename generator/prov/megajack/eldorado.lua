@@ -33,7 +33,7 @@ for _, v in ipairs(wheel) do
 	m2 = m2 + delta1*delta2
 end
 local E = cm
-local D = m2/(N-1)
+local D = m2/(N)
 
--- len = 20, count = 20, E = 106.0, D = 49788.421052632, sigma = 223.13319128411
+-- len = 20, count = 20, E = 106.0, D = 47299.0, sigma = 217.48333269471
 print(string.format("len = %d, count = %d, E = %s, D = %s, sigma = %s", #wheel, N, E, D, math.sqrt(D)))

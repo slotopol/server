@@ -7,7 +7,7 @@ import (
 const (
 	sn              = 11        // number of symbols
 	bon, wild, scat = 9, 10, 11 // wild & scatter symbol IDs
-	ne12            = 1         // bonus ID
+	pick            = 1         // bonus ID
 )
 
 var ReelsBon slot.Reelx
@@ -134,7 +134,7 @@ func (g *Game) ScanLined(wins *slot.Wins) {
 				Num: numl,
 				LI:  li + 1,
 				XY:  line.HitxL(numl),
-				BID: ne12,
+				BID: pick,
 			})
 		}
 	}
@@ -175,8 +175,8 @@ func (g *Game) Spin(rng *slot.Rand, mrtp float64) {
 func (g *Game) Spawn(rng *slot.Rand, wins slot.Wins, fund, mrtp float64) {
 	for i, wi := range wins {
 		switch wi.BID {
-		case ne12:
-			wins[i].Bon, wins[i].Pay = BonusSpawn(rng, g.Bet)
+		case pick:
+			wins[i].Bon, wins[i].Pay = PickSpawn(rng, g.Bet)
 		}
 	}
 }

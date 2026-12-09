@@ -363,6 +363,9 @@ func (ss *StatSnap) Cb(bid int) float64 {
 		if sp.N == 0 {
 			break
 		}
+		if bid < 1 || bid > len(sp.Cb) {
+			return float64(sum)
+		}
 		sum += sp.Cb[bid-1]
 	}
 	return float64(sum)

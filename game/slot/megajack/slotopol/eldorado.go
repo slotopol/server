@@ -5,8 +5,8 @@ import (
 )
 
 const (
-	Emje = 106             // Eldorado game 1 spin calculated expectation
-	Dmje = 49788.421052632 // Eldorado game 1 spin calculated variance
+	Emje = 106.0   // Eldorado game 1 spin calculated expectation
+	Dmje = 47299.0 // Eldorado game 1 spin calculated variance
 )
 
 var MgSpin1 = slot.MiniGame{
@@ -92,6 +92,6 @@ func CalcEldorado() (µ float64, D float64) {
 		m2 += delta1 * delta2
 	}
 	µ = cm
-	D = m2 / (N - 1)
+	D = m2 / (N)
 	return
 }

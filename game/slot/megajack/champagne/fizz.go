@@ -4,8 +4,8 @@ import "github.com/slotopol/server/game/slot"
 
 // calculation see at generator/prov/megajack/fizz.lua
 const (
-	Emjc = 168             // Bottle game calculated expectation
-	Dmjc = 26817.777777778 // Bottle game calculated variance
+	Emjc = 168.0   // Bottle game calculated expectation
+	Dmjc = 24136.0 // Bottle game calculated variance
 )
 
 var MgFizz = slot.MiniGame{
@@ -16,7 +16,7 @@ var MgFizz = slot.MiniGame{
 	Name: "fizz",
 }
 
-// len = 5, count = 10, avr bottle gain = 68, M = 168
+// len = 5, N = 10, avr bottle gain = 68.0, E = 168.0, D = 24136.0, sigma = 155.35765188751
 var Bottles = [...]float64{
 	10, 10, 20, 150, 150,
 }
@@ -64,6 +64,6 @@ func CalcFizz() (µ float64, D float64) {
 		}
 	}
 	µ = cm
-	D = m2 / (N - 1)
+	D = m2 / (N)
 	return
 }

@@ -27,7 +27,7 @@ for i = 1,#t do
 	end
 end
 local E = cm
-local D = m2/(N-1)
+local D = m2/(N)
 
--- len = 5, N = 10, avr bottle gain = 68.0, E = 168.0, D = 26817.777777778, sigma = 163.76134396669
+-- len = 5, N = 10, avr bottle gain = 68.0, E = 168.0, D = 24136.0, sigma = 155.35765188751
 print(string.format("len = %d, N = %d, avr bottle gain = %s, E = %s, D = %s, sigma = %s", #t, N, m, E, D, math.sqrt(D)))

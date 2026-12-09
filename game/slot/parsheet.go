@@ -210,7 +210,10 @@ func Parsheet_dualreelrecurbon(w io.Writer, sp *ScanPar, sr *StatSnap, sf *StatS
 	}
 	Dminir -= µminir * µminir
 	var HRminir = cbr / Nr
-	var µbr = µminir / HRminir
+	var µbr float64
+	if cbr > 0 {
+		µbr = µminir / HRminir
+	}
 	var Cxyr = Etbr*µbr - µr*µminir
 	var Cxkr = Etfr - µr*EKr
 	var Cykr = -µminir * EKr
@@ -236,7 +239,10 @@ func Parsheet_dualreelrecurbon(w io.Writer, sp *ScanPar, sr *StatSnap, sf *StatS
 	}
 	Dminif -= µminif * µminif
 	var HRminif = cbf / Nf
-	var µbf = µminif / HRminif
+	var µbf float64
+	if cbf > 0 {
+		µbf = µminif / HRminif
+	}
 	var Cxyf = Etbf*µbf - µf*µminif
 	var Cxkf = Etff - µf*EKf
 	var Cykf = -µminif * EKf
