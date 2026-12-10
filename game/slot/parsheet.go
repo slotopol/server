@@ -139,7 +139,7 @@ func Parsheet_solereelrecurbon(w io.Writer, sp *ScanPar, ss *StatSnap, m float64
 				p /= float64(sp.Sel)
 			}
 			var µi = p * b.E
-			var Di = p * (b.D + b.E*b.E)
+			var Di = p * b.D
 			var HRi = ss.Cb(b.ID) / N
 			fmt.Fprintf(w, "%s: HRbon = 1/%.5g, µ[bon] = %.5g%%, σ[bon] = %.5g, Cbuy = %.5g\n", b.Name, 1/HRi, µi*100, math.Sqrt(Di), b.E/EV)
 		}
@@ -265,7 +265,7 @@ func Parsheet_dualreelrecurbon(w io.Writer, sp *ScanPar, sr *StatSnap, sf *StatS
 				p /= float64(sp.Sel)
 			}
 			var µi = p * b.E
-			var Di = p * (b.D + b.E*b.E)
+			var Di = p * b.D
 			var HRi = sr.Cb(b.ID) / Nr
 			fmt.Fprintf(w, "%s: HRbon = 1/%.5g, µ[bon] = %.5g%%, σ[bon] = %.5g, Cbuy = %.5g\n", b.Name, 1/HRi, µi*100, math.Sqrt(Di), b.E/EV)
 		}

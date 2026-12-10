@@ -1,100 +1,141 @@
-local scripts = arg[0]:match("^(.*generator[/%\\])")
 
-local function printf(fmt, ...)
-  print(string.format(fmt, ...))
+local printf = function(...)
+	print(string.format(...))
 end
 
-local apm = {10, 12, 15, 20, 25, 51}
-local att = 3 -- number of attempts
+--- Bonus part 2: Aztec Room ---
 
-local s1 = 0
-for i = 1,#apm do
-  s1 = s1 + apm[i]
+local paytable = {
+	10,  --  1 (1 green diamond)
+	12,  --  2 (2 green diamonds)
+	15,  --  3 (3 green diamonds)
+	20,  --  4 (4 green diamonds)
+	12,  --  5 (1 blue diamond)
+	15,  --  6 (2 blue diamonds)
+	20,  --  7 (3 blue diamonds)
+	25,  --  8 (4 blue diamonds)
+	15,  --  9 (1 red diamond)
+	20,  -- 10 (2 red diamonds)
+	25,  -- 11 (3 red diamonds)
+	30,  -- 12 (4 red diamonds)
+	0,   -- 13 (snake)
+	0,   -- 14 (wild that put all winnings on the line)
+	0,   -- 15 (wildcard rescuing the snake, but not giving win)
+	50,  -- 16 (queen)
+	100, -- 17 (king)
+	250, -- 18 (dragon)
+}
+
+local room = {
+	{ -- line1
+		14, 1, 2, 3, 4,
+		1, 1, 2, 3, 4,
+		1, 2, 2, 3, 4,
+		1, 2, 3, 3, 4,
+		-- 1, 2, 3, 4, 4,
+	},
+	{ -- line2
+		14, 5, 6, 7, 8,
+		5, 5, 6, 7, 8,
+		5, 6, 6, 7, 8,
+		5, 6, 7, 7, 8,
+		-- 5, 6, 7, 8, 8,
+	},
+	{ -- line3
+		14, 9, 10, 11, 12,
+		9, 9, 10, 11, 12,
+		9, 10, 10, 11, 12,
+		9, 10, 11, 11, 12,
+		-- 9, 10, 11, 12, 12,
+	},
+	{ -- line4
+		15, 13, 16, 13, 16, 13, 17, 13,
+	},
+	{ -- line5
+		18, 13, 13, 13, 13,
+	},
+}
+
+local function diamonds(line)
+	local N, Nz = #line, 0
+	local S, Q = 0, 0
+	for i, sym in ipairs(line) do
+		local pay
+		if sym == 13 then
+			pay = 0
+			Nz = Nz + 1
+		elseif sym == 14 then
+			pay = 0
+			for k = 1, 4 do
+				local idx = ((i + k - 1) % N) + 1
+				pay = pay + paytable[line[idx]]
+			end
+		else
+			pay = paytable[sym]
+		end
+		S = S + pay
+		Q = Q + pay*pay
+	end
+	local E = S/N
+	local M2 = Q/N -- the second raw moment E[X_i^2]
+	local p = 1 - Nz/N
+	return E, M2, p
 end
 
-local s2 = 0
+-- backward induction from line5 to line1
+local E_R, E2_R = 0, 0
+for i = #room, 1, -1 do
+	local E, M2, p = diamonds(room[i])
+	local next_E_R = E + p * E_R
+	local next_E2_R = M2 + 2 * E * E_R + p * E2_R
+	E_R, E2_R = next_E_R, next_E2_R
+	printf("line%d: E = %g, HR = 1/%.5g", i, E, 1/p)
+end
+
+local Eroom = E_R
+local Droom = E2_R - E_R * E_R
+
+printf("Eroom = %s, Droom = %s, sigma = %s", Eroom, Droom, math.sqrt(Droom))
+
+local Wrmax = (10+12+15+20) + (12+15+20+25) + (15+20+25+30) + 100 + 250
+local HRrmax = (1/#room[1])*(1/#room[2])*(1/#room[3])*(1/#room[4])*(1/#room[5])
+printf("Wrmax = %g, HRrmax = 1/%g", Wrmax, 1/HRrmax)
+
+--- Bonus part 1: Aztec Pyramid ---
+
+local k = 3
+local apm = {10, 12, 15, 20, 25, 30} -- aztec pyramid multiplier
+
+local s1, s2 = 0, 0
 for i = 1,#apm do
-  s2 = s2 + s1/apm[i]
+	s1 = s1 + apm[i]
+end
+for i = 1,#apm do
+	s2 = s2 + s1/apm[i]
 end
 printf("s1 = %d, s2 = %g", s1, s2)
 
-print "probability of a single occurrence"
-
-local apf = {} -- aztec pyramid frequency
+local app = {} -- aztec pyramid probability
 for i = 1,#apm do
-  apf[i] = s1/apm[i]/s2
+	local p = s1/apm[i]/s2
+	app[i] = p
+	printf("pyramid%d: p = %f, HR = 1/%.5g", i, p, 1/p)
 end
 
-for i, f in pairs(apf) do
-  printf("pyramid #%d freq = %.12f", i, f)
+local q = 1 - app[6]
+local qk = q^k
+local Proom = 1 - qk
+printf("Proom = %s, HRroom = 1/%.5g", Proom, 1/Proom)
+
+local M1, M2 = 0, 0
+for i = 1, 5 do
+	local m, p = apm[i], app[i]
+	M1 = M1 + m*p/q
+	M2 = M2 + m*m*p/q
 end
 
-print "probability of getting in 4 attempts"
-
-local p6 = 1-apf[6]
-local app = { -- aztec pyramid probability
-  apf[1]*p6^(att-1),
-  apf[2]*p6^(att-1),
-  apf[3]*p6^(att-1),
-  apf[4]*p6^(att-1),
-  apf[5]*p6^(att-1),
-  1-p6^att,
-}
-
-for i, p in pairs(app) do
-  printf("pyramid #%d freq = %.12f", i, p)
-end
-
-math.randomseed(os.time())
-local function getpyramid(p)
-  local s = 0
-  for i, f in ipairs(apf) do
-    s = s + f
-    if p <= s then
-      return i
-    end
-  end
-  return 6
-end
-
-print "check up by Monte Carlo method"
-local res = {0, 0, 0, 0, 0, 0}
-local num = 1000000
-for _ = 1,num do
-  local pyr
-  for _ = 1, att do
-    pyr = getpyramid(math.random())
-    if pyr == 6 then
-      break
-    end
-  end
-  res[pyr] = res[pyr]+1
-end
-printf("p[1]=%g, p[2]=%g, p[3]=%g, p[4]=%g, p[5]=%g, p[6]=%g",
-  res[1]/num, res[2]/num, res[3]/num, res[4]/num, res[5]/num, res[6]/num)
-
--- for 4 attempts
--- 10000m:
--- p[1]=0.2350307611
--- p[2]=0.1958578232
--- p[3]=0.1566851137
--- p[4]=0.1175131771
--- p[5]=0.0940089364
--- p[6]=0.2009041885
--- 1000000m:
--- p[1]=0.235028112811
--- p[2]=0.19585703166
--- p[3]=0.156685147831
--- p[4]=0.117513980418
--- p[5]=0.094012023438
--- p[6]=0.200903703842
-
-local Epyr = 0
-for i, p in pairs(app) do
-  Epyr = Epyr + p*apm[i]
-end
-printf("pyramid expectation Epyr = %.12g", Epyr)
-
-local Eroom = dofile(scripts.."prov/megajack/aztecroom.lua")
-local Ebon = Epyr + Eroom*app[6]
-printf("Ebon = Epyr + Eroom*app[6] = %g + %g * %g = %.12g", Epyr, Eroom, app[6], Ebon)
+local EB1 = Proom*Eroom + qk*M1
+local EB2 = Proom*(Droom + Eroom*Eroom) + qk*M2
+local Epyr = EB1
+local Dpyr = EB2 - EB1*EB1
+printf("Epyr = %s, Dpyr = %s, sigma = %s", Epyr, Dpyr, math.sqrt(Dpyr))

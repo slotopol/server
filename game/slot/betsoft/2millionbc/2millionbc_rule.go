@@ -7,8 +7,8 @@ import (
 )
 
 const (
-	sn                   = 13         // number of symbols
-	scat, acorn, diamond = 11, 12, 13 // wild & scatter symbol IDs
+	sn                = 13         // number of symbols
+	scat, acorn, lion = 11, 12, 13 // wild & scatter symbol IDs
 
 	acbn = 1 // acorn bonus
 	dlbn = 2 // diamond lion bonus
@@ -97,10 +97,10 @@ func (g *Game) ScanLined(wins *slot.Wins) {
 				XY:  line.HitxL(numl),
 			})
 		}
-		if syml == diamond && numl >= 3 {
+		if syml == lion && numl >= 3 {
 			*wins = append(*wins, slot.WinItem{
 				MP:  1,
-				Sym: diamond,
+				Sym: lion,
 				Num: numl,
 				LI:  li + 1,
 				XY:  line.HitxL(numl),
@@ -123,14 +123,12 @@ func (g *Game) ScanScatters(wins *slot.Wins) {
 	}
 
 	if g.At(5, 1) == acorn || g.At(5, 2) == acorn || g.At(5, 3) == acorn {
-		if (g.AC+1)%3 == 0 {
-			*wins = append(*wins, slot.WinItem{
-				MP:  1,
-				Sym: acorn,
-				Num: 1,
-				BID: acbn,
-			})
-		}
+		*wins = append(*wins, slot.WinItem{
+			MP:  1,
+			Sym: acorn,
+			Num: 1,
+			BID: acbn,
+		})
 	}
 }
 
@@ -151,7 +149,9 @@ func (g *Game) Spawn(rng *slot.Rand, wins slot.Wins, fund, mrtp float64) {
 	for i, wi := range wins {
 		switch wi.BID {
 		case acbn:
-			wins[i].Pay = AcornSpawn(rng, g.AP+g.Bet*float64(g.Sel))
+			if (g.AC+1)%3 == 0 {
+				wins[i].Pay = AcornSpawn(rng, g.AP+g.Bet*float64(g.Sel))
+			}
 		case dlbn:
 			wins[i].Pay = DiamondLionSpawn(rng, g.Bet)
 		}
