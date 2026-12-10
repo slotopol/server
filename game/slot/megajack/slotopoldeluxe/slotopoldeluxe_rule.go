@@ -9,7 +9,6 @@ const (
 	sn         = 13    // number of symbols
 	wild, scat = 11, 1 // wild & scatter symbol IDs
 	bon1, bon2 = 12, 13
-	mjj        = 1 // jackpot ID
 
 	mje1 = 1 // Eldorado1
 	mje3 = 2 // Eldorado3
@@ -21,8 +20,6 @@ const (
 )
 
 var ReelsMap slot.ReelsMap[slot.Reelx]
-
-var JackMap = slot.ReelsMap[float64]{}
 
 // Lined payment.
 var LinePay = [sn][5]float64{
@@ -139,10 +136,6 @@ func (g *Game) ScanLined(wins *slot.Wins) {
 				XY:  line.HitxL(numl),
 			})
 		} else if payw > 0 {
-			var jid int
-			if numw == 5 {
-				jid = mjj
-			}
 			*wins = append(*wins, slot.WinItem{
 				Pay: g.Bet * payw,
 				MP:  1,
@@ -150,7 +143,6 @@ func (g *Game) ScanLined(wins *slot.Wins) {
 				Num: numw,
 				LI:  li + 1,
 				XY:  line.HitxL(numw),
-				JID: jid,
 			})
 		} else if syml > 0 && LineBonus[syml-1][numl-1] > 0 {
 			*wins = append(*wins, slot.WinItem{
@@ -179,11 +171,6 @@ func (g *Game) ScanScatters(wins *slot.Wins) {
 	}
 }
 
-func (g *Game) JackFreq(mrtp float64) []float64 {
-	var bulk, _ = JackMap.FindClosest(mrtp)
-	return []float64{bulk}
-}
-
 func (g *Game) GetReels(mrtp float64) slot.Reelx {
 	var reels, _ = ReelsMap.FindClosest(mrtp)
 	return reels
@@ -206,11 +193,6 @@ func (g *Game) Spawn(rng *slot.Rand, wins slot.Wins, fund, mrtp float64) {
 			wins[i].Bon, wins[i].Pay = slotopol.EldoradoSpawn(rng, g.Bet, 9)
 		case mjm:
 			wins[i].Bon, wins[i].Pay = slotopol.MonopolySpawn(rng, g.Bet)
-		}
-		if wi.JID != 0 {
-			var bulk, _ = JackMap.FindClosest(mrtp)
-			var jf = min(bulk*g.Bet/slot.JackBasis, 1)
-			wins[i].JR = jf * fund
 		}
 	}
 }

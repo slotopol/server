@@ -7,7 +7,6 @@ import (
 const (
 	sn              = 12         // number of symbols
 	wild, scat, bon = 11, 10, 12 // wild & scatter symbol IDs
-	mjj             = 1          // jackpot ID
 
 	mje1 = 1 // Eldorado1
 	mje3 = 2 // Eldorado3
@@ -19,8 +18,6 @@ const (
 )
 
 var ReelsMap slot.ReelsMap[slot.Reelx]
-
-var JackMap = slot.ReelsMap[float64]{}
 
 // Lined payment.
 var LinePay = [sn][5]float64{
@@ -101,10 +98,6 @@ func (g *Game) ScanLined(wins *slot.Wins) {
 		}
 
 		if pay := LinePay[syml-1][numl-1]; pay > 0 {
-			var jid int
-			if numl == 5 {
-				jid = mjj
-			}
 			*wins = append(*wins, slot.WinItem{
 				Pay: g.Bet * pay,
 				MP:  1,
@@ -112,7 +105,6 @@ func (g *Game) ScanLined(wins *slot.Wins) {
 				Num: numl,
 				LI:  li + 1,
 				XY:  line.HitxL(numl),
-				JID: jid,
 			})
 		}
 	}
@@ -141,11 +133,6 @@ func (g *Game) ScanScatters(wins *slot.Wins) {
 	}
 }
 
-func (g *Game) JackFreq(mrtp float64) []float64 {
-	var bulk, _ = JackMap.FindClosest(mrtp)
-	return []float64{bulk}
-}
-
 func (g *Game) GetReels(mrtp float64) slot.Reelx {
 	var reels, _ = ReelsMap.FindClosest(mrtp)
 	return reels
@@ -160,11 +147,6 @@ func (g *Game) Spawn(rng *slot.Rand, wins slot.Wins, fund, mrtp float64) {
 		switch wi.BID {
 		case mjap:
 			wins[i].Bon, wins[i].Pay = AztecPyramidSpawn(rng, g.Bet*float64(g.Sel))
-		}
-		if wi.JID != 0 {
-			var bulk, _ = JackMap.FindClosest(mrtp)
-			var jf = min(bulk*g.Bet/slot.JackBasis, 1)
-			wins[i].JR = jf * fund
 		}
 	}
 }
