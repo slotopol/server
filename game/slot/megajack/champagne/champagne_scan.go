@@ -18,7 +18,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	gf.FSR = 15 // set free spins mode
 	var sf = slot.NewStatSnap(1, sn, 5, mjap, 0).SetCost(gf.Cost())
 	var calcf = func(w io.Writer) (float64, float64) {
-		return slot.Parsheet_solereelrecurbon(w, sp.Affix(), sf, 1, mg)
+		return slot.Parsheet_singlereelrecurbon(w, sp.Affix(), sf, 1, mg)
 	}
 	slot.ScanReels(ctx, sp, sf, gf, calcf)
 

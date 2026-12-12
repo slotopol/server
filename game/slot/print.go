@@ -211,7 +211,7 @@ func Print_symbols_contrib(w io.Writer, sp *ScanPar, ss *StatSnap, µ float64) {
 	}
 	fmt.Fprintf(w, "\n")
 	var ln = []float64{}
-	var sum = ss.SumPays()
+	var sum = ss.S()
 	for sym, pays := range ss.A[0].S {
 		var cs = ss.SymPays(Sym(sym+1)) / sum
 		fmt.Fprintf(w, "%2d: %s %s |", sym+1, p5f(cs*100), p5f(µ*cs*100))
@@ -247,7 +247,7 @@ func Print_falls_contrib(w io.Writer, sp *ScanPar, ss *StatSnap, µ float64) {
 	fmt.Fprintln(w)
 	fmt.Fprintf(w, "cascades contribution to payouts:\n")
 	fmt.Fprintf(w, "cfn rate%%  rtp%%\n")
-	var sum = ss.SumPays()
+	var sum = ss.S()
 	for cfn := range ss.A {
 		var c = ss.A[cfn].SumPays() / sum
 		fmt.Fprintf(w, "%2d: %s %s\n", cfn, p5f(c*100), p5f(µ*c*100))
@@ -298,7 +298,7 @@ func Print_bonusbuy(w io.Writer, sp *ScanPar, s MathSimulator, EV, m, µf, EKf f
 	var Stf, _ = s.Stx()
 	var Lmr = Cfs / Cfg
 	var Wmtr = Stf / Cfs
-	var Wfg = Wmtr + m*Lmr/(1-EKf)*µf
+	var Wfg = Wmtr + m*Lmr/(1-EKf)*µf*s.Cost()
 	var Cbuy = Wfg / EV
 	fmt.Fprintln(w)
 	fmt.Fprintf(w, "feature buy:\n")

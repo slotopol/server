@@ -39,7 +39,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	s.SetCost(g.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
-		return slot.Parsheet_solereelrecur(w, sp, s, 2)
+		return slot.Parsheet_singlereelrecur(w, sp, s, 2)
 	}
 
 	return slot.ScanReels(ctx, sp, s, g, calc)

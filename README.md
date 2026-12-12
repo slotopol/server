@@ -219,7 +219,7 @@ cfn rate%  rtp%
  7:     0     0
 
 feature buy:
-<L> = 10, <Wtr> = 17.397, Wfg = 45.011, Cbuy = 47.226
+<L> = 10, <Wtr> = 17.397, Wfg = 569.69, Cbuy = 597.72
 ```
 
 Here output means:

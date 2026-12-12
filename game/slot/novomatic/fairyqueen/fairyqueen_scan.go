@@ -106,102 +106,141 @@ func BruteForce5x3es3(ctx context.Context, sp *slot.ScanPar, s slot.Simulator, g
 	}
 }
 
+func ScanReelsBon(ctx context.Context, sp *slot.ScanPar,
+	ss slot.Simulator, g *Game, calc slot.CalcFunc) (float64, float64) {
+	var ctx2, cancel2 = context.WithCancel(ctx)
+	defer cancel2()
+	var reels = g.GetReels(sp.MRTP)
+	switch ReelNumBon[g.ES-1] {
+	case 2:
+		sp.Total = uint64(len(reels.Reel(3))-2) * uint64(len(reels.Reel(4))-2) * uint64(len(reels.Reel(5))-2)
+		BruteForce5x3es2(ctx2, sp, ss, g, reels)
+	case 3:
+		sp.Total = uint64(len(reels.Reel(4))-2) * uint64(len(reels.Reel(5))-2)
+		BruteForce5x3es3(ctx2, sp, ss, g, reels)
+	default:
+		panic("no way to here")
+	}
+	return calc(io.Discard)
+}
+
+var wi [sn]float64
+
+func setupw() {
+	var N = float64(len(ReelExpSym))
+	for _, sym := range ReelExpSym {
+		wi[sym-1] += 1.0 / N
+	}
+}
+
 // custom parsheet
-
-func CalcStatBon(ctx context.Context, sp *slot.ScanPar, es slot.Sym) (float64, float64, float64) {
-	var g = NewGame(sp.Sel)
-	g.FSR = 10 // set free spins mode
-	g.ES = es
-	var x slot.Pos
-	for x = 1; x <= ReelNumBon[es-1]; x++ {
-		if es != scat {
-			g.SetSym(x, 1, es)
-			g.SetSym(x, 2, es)
-			g.SetSym(x, 3, es)
-		} else {
-			g.SetSym(x, 1, 0)
-			g.SetSym(x, 2, scat)
-			g.SetSym(x, 3, 0)
-		}
+func Parsheet(w io.Writer, sp *slot.ScanPar, sr *slot.StatSnap, sf []*slot.StatSnap) (float64, float64) {
+	const Lr, Lf = 10.0, 10.0
+	// regular reels parameters
+	var µr, Dr = slot.EvD(sr)
+	var pr = sr.Cfg() / sr.N()
+	var HRfg = pr
+	var µtr float64
+	if sr.Cfg() > 0 {
+		µtr = sr.Stf / sr.Cfg() / sr.Cost()
 	}
-	var cost = g.Cost()
-	var s = slot.NewSnapFlat(sn, 5).SetCost(cost)
-
-	var calc = func(w io.Writer) (float64, float64) {
-		var N = s.N()
-		var rtpsym = s.SumPays() / cost / N
-		var HRfg, EK, _ = slot.Efs(s)
-		var q = EK
-		var sq = 1 / (1 - q)
-		if q > 0 {
-			fmt.Fprintf(w, "base: µ = %.8g%%\n", rtpsym*100)
-			fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 1/HRfg, q, sq)
+	var Ctr = pr * (µtr - µr)
+	// bonus reels parameters
+	var µfg, Dfg float64
+	var pf, µtfSum float64
+	for i, s := range sf {
+		if s == nil {
+			continue
 		}
-		fmt.Fprintf(w, "RTP[%d] = %.8g%%\n", es, rtpsym*100)
+		var cost, Ni, Cfgi = s.Cost(), s.N(), s.Cfg()
+		var µfi = s.S() / Ni / cost
+		µfg += wi[i] * µfi
+		var pfi = Cfgi / Ni
+		pf += wi[i] * pfi
+		var µtfi float64
+		if Cfgi > 0 {
+			µtfi = s.Stf / Cfgi / cost
+		}
+		µtfSum += wi[i] * pfi * µtfi
+		Dfg += wi[i] * s.Q / Ni / cost / cost
+	}
+	var µtf float64
+	if pf > 0 {
+		µtf = µtfSum / pf
+	}
+	Dfg -= µfg * µfg
+	var Ctf = pf * (µtf - µfg)
+	// aggregate parameters
+	var Lt = Lr / (1 - Lf*pf)
+	var EK = Lt * pf
+	var q = pr * Lt
+	var EV = µr + q*µfg
+	var µsf = Lf * µfg / (1 - Lf*pf)
+	var Dbf = (Dfg + pf*(1-pf)*µsf*µsf + 2*Ctf*µsf) / (1 - Lf*pf)
+	var µbon = Lt * µfg
+	var Dbon = Lr * Dbf
+	var DX = Dr + pr*Dbon + pr*(1-pr)*µbon*µbon + 2*Ctr*µbon
+	if sp.IsMain() {
+		fmt.Fprintf(w, "base: µ = %.8g%%, σ[base] = %.6g\n", µr*100, math.Sqrt(Dr))
+		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, q = %.5g\n", 1/HRfg, EK, q)
+		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µfg*100, EV*100)
+	}
+	slot.Print_all(w, sp, sr, EV, DX)
+	if sp.IsBuy() {
+		var cost = sr.Cost()
+		var Wtr = cost * µtr
+		var Wfg = Wtr + cost*µbon
+		var Cbuy = Wfg / EV
 		fmt.Fprintln(w)
-		return rtpsym, math.NaN()
+		fmt.Fprintf(w, "feature buy:\n")
+		fmt.Fprintf(w, "<L> = %.5g, <Wtr> = %.5g, Wfg = %.5g, Cbuy = %.5g\n", Lr, Wtr, Wfg, Cbuy)
 	}
-
-	func() {
-		var ctx2, cancel2 = context.WithCancel(ctx)
-		defer cancel2()
-		var reels = g.GetReels(sp.MRTP)
-		switch ReelNumBon[g.ES-1] {
-		case 2:
-			sp.Total = uint64(len(reels.Reel(3))-2) * uint64(len(reels.Reel(4))-2) * uint64(len(reels.Reel(5))-2)
-			BruteForce5x3es2(ctx2, sp, s, g, reels)
-		case 3:
-			sp.Total = uint64(len(reels.Reel(4))-2) * uint64(len(reels.Reel(5))-2)
-			BruteForce5x3es3(ctx2, sp, s, g, reels)
-		default:
-			panic("no way to here")
-		}
-	}()
-	var N = s.N()
-	var EV, DX = calc(os.Stdout)
-	var q = float64(s.A[0].Cfs) / N
-	return EV, DX, q
+	return EV, DX
 }
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
-	fmt.Printf("\n(1/2) bonus reels calculations\n")
-	var µe, EKe [sn]float64
+	setupw()
+	var stage int
+	var sf = make([]*slot.StatSnap, sn)
 	var es slot.Sym
-	for es = 2; es <= scat; es++ {
-		fmt.Printf("*calculations for expanding symbol [%d]*\n", es)
-		µe[es-1], _, EKe[es-1] = CalcStatBon(ctx, sp, es)
-		if ctx.Err() != nil {
-			return 0, 0
+	for es = 2; es <= sn; es++ {
+		stage++
+		fmt.Printf("\n(%d/%d) free games for expanding symbol [%d]\n", stage, sn, es)
+		var gf = NewGame(sp.Sel)
+		gf.FSR = 10 // set free spins mode
+		gf.ES = es
+		var x slot.Pos
+		for x = 1; x <= ReelNumBon[es-1]; x++ {
+			if es != scat {
+				gf.SetSym(x, 1, es)
+				gf.SetSym(x, 2, es)
+				gf.SetSym(x, 3, es)
+			} else {
+				gf.SetSym(x, 1, 0)
+				gf.SetSym(x, 2, scat)
+				gf.SetSym(x, 3, 0)
+			}
 		}
+		var s = slot.NewSnapFlat(sn, 5).SetCost(gf.Cost())
+		sf[es-1] = s
+		var calcf = func(w io.Writer) (float64, float64) {
+			if sp.IsFG() {
+				fmt.Fprintf(w, "w[%d] = 1/%.5g\n", es, 1/wi[es-1])
+			}
+			return slot.Parsheet_singlereelrecur(w, sp.Affix(), s, 1)
+		}
+		ScanReelsBon(ctx, sp, s, gf, calcf)
+		calcf(os.Stdout)
 	}
-	var Ne = float64(len(ReelExpSym))
-	var µf, EKf float64
-	for _, es := range ReelExpSym {
-		µf += µe[es-1] / Ne
-		EKf += EKe[es-1] / Ne
-	}
-	var SEK = 1 / (1 - EKf)
-	var rtpfs = SEK * µf
-	fmt.Printf("free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 10/EKf, EKf, SEK)
-	fmt.Printf("RTPfs = sq*rtp(sym) = %.5g*%.5g = %.8g%%\n", SEK, µf*100, rtpfs*100)
 
-	fmt.Printf("\n(2/2) regular reels calculations\n")
-	var g = NewGame(sp.Sel)
-	var cost = g.Cost()
-	var s = slot.NewSnapFlat(sn, 5).SetCost(cost)
+	stage++
+	fmt.Printf("\n(%d/%d) regular reels calculations\n", stage, sn)
+	var gr = NewGame(sp.Sel)
+	var sr = slot.NewSnapFlat(sn, 5).SetCost(gr.Cost())
 
 	var calc = func(w io.Writer) (float64, float64) {
-		var N = s.N()
-		var rtpsym = s.SumPays() / cost / N
-		var HRfg, EK, _ = slot.Efs(s)
-		var q = EK
-		var sq = 1 / (1 - q)
-		var rtp = rtpsym + q*rtpfs
-		fmt.Fprintf(w, "base: µ = %.8g%%\n", rtpsym*100)
-		fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 1/HRfg, q, sq)
-		fmt.Fprintf(w, "RTP = %.5g(sym) + %.5g*%.5g(fg) = %.8g%%\n", rtpsym*100, q, rtpfs*100, rtp*100)
-		return rtp, math.NaN()
+		return Parsheet(w, sp, sr, sf)
 	}
 
-	return slot.ScanReels(ctx, sp, s, g, calc)
+	return slot.ScanReels(ctx, sp, sr, gr, calc)
 }

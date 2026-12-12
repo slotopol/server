@@ -311,7 +311,7 @@ func (ss *StatSnap) NSQ() (N, S, Q float64) {
 		panic("cost is not set at StatSnap")
 	}
 	N = float64(ss.A[0].N)
-	S = ss.SumPays() / cost
+	S = ss.S() / cost
 	Q = ss.Q / cost / cost
 	return
 }
@@ -389,8 +389,8 @@ func (ss *StatSnap) SymPays(sym Sym) (sum float64) {
 	return
 }
 
-// SumPays returns sum of pays by all symbols and bonuses.
-func (ss *StatSnap) SumPays() (sum float64) {
+// S returns sum of pays by all symbols and bonuses.
+func (ss *StatSnap) S() (sum float64) {
 	return ss.Sd[1] + ss.Sd[2] + ss.Sd[3] + ss.Sd[4] + ss.Sd[5]
 }
 
@@ -406,7 +406,7 @@ func (ss *StatSnap) CascNum(n int) (sum uint64) {
 
 // Cascade multiplier.
 func (ss *StatSnap) Mcm() float64 {
-	return ss.SumPays() / ss.A[0].SumPays()
+	return ss.S() / ss.A[0].SumPays()
 }
 
 // Average Cascade Length.
