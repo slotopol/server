@@ -37,6 +37,23 @@ func NewXoshiro256PP(seed uint64) *Xoshiro256PP {
 	}
 }
 
+// NewFromState creates a generator directly from a 256-bit state.
+// Important: at least one of the arguments must be non-zero.
+func NewXoshiro256PPFromState(s0, s1, s2, s3 uint64) *Xoshiro256PP {
+	return &Xoshiro256PP{
+		s0: s0,
+		s1: s1,
+		s2: s2,
+		s3: s3,
+	}
+}
+
+// Clone creates an exact, independent copy of the generator's current state.
+func (x *Xoshiro256PP) Clone() *Xoshiro256PP {
+	var copyState = *x
+	return &copyState
+}
+
 // Uint64 generates the next 64-bit number in ~1 ns.
 // It compiles down to simple register operations
 // (XOR, shift, and rotate-left/ROL).
@@ -68,9 +85,9 @@ func (x *Xoshiro256PP) Jump() {
 	}
 
 	var s0, s1, s2, s3 uint64
-	for _, jumpVal := range jumpTable {
+	for _, j := range jumpTable {
 		for b := 0; b < 64; b++ {
-			if (jumpVal & (uint64(1) << b)) != 0 {
+			if (j & (uint64(1) << b)) != 0 {
 				s0 ^= x.s0
 				s1 ^= x.s1
 				s2 ^= x.s2
@@ -83,10 +100,31 @@ func (x *Xoshiro256PP) Jump() {
 	x.s0, x.s1, x.s2, x.s3 = s0, s1, s2, s3
 }
 
-// Clone creates an exact, independent copy of the generator's current state.
-func (x *Xoshiro256PP) Clone() *Xoshiro256PP {
-	var copyState = *x
-	return &copyState
+// LongJump is equivalent to 2^192 calls to Uint64().
+// It allows for the allocation of up to 2^64 non-overlapping sequences
+// for different processes or cluster nodes.
+func (x *Xoshiro256PP) LongJump() {
+	longJump := [4]uint64{
+		0x76e15d3efefdcbbf,
+		0xc5004e441c522fb3,
+		0x77710069854ee241,
+		0x39109bb02acbe635,
+	}
+
+	var s0, s1, s2, s3 uint64
+	for _, j := range longJump {
+		for b := 0; b < 64; b++ {
+			if (j & (uint64(1) << b)) != 0 {
+				s0 ^= x.s0
+				s1 ^= x.s1
+				s2 ^= x.s2
+				s3 ^= x.s3
+			}
+			x.Uint64()
+		}
+	}
+
+	x.s0, x.s1, x.s2, x.s3 = s0, s1, s2, s3
 }
 
 // AppendBinary implements the [encoding.BinaryAppender] interface.

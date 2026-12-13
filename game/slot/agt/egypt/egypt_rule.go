@@ -138,13 +138,10 @@ func (g *Game) GetReels(mrtp float64) slot.Reelx {
 }
 
 func (g *Game) Spin(rng *slot.Rand, mrtp float64) {
-	g.SpinReels(rng, g.GetReels(mrtp))
-}
-
-func (g *Game) Prepare(rng *slot.Rand) {
 	g.Mini[0] = rng.N[slot.Sym](3) + 1
 	g.Mini[1] = rng.N[slot.Sym](3) + 1
 	g.Mini[2] = rng.N[slot.Sym](3) + 1
+	g.SpinReels(rng, g.GetReels(mrtp))
 }
 
 func (g *Game) mult() float64 {

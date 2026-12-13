@@ -9,6 +9,31 @@ import (
 	"github.com/slotopol/server/game/slot"
 )
 
+// custom parsheet
+func Parsheet(w io.Writer, sp *slot.ScanPar, sr, sf *slot.StatSnap) (float64, float64) {
+	const m = 1.0
+	// bonus reels parameters
+	var µb, Db = slot.EvD(sf)
+	var Pfgb, _, _ = slot.Efs(sf)
+	// regular reels parameters
+	var µr, Dr = slot.EvD(sr)
+	var Pfgr, _, _ = slot.Efs(sr)
+	// calculation
+	var q = Pfgr / Pfgb
+	var EV = µr + m*q*µb
+	var EL = 1 / Pfgb
+	var VL = (1 - Pfgb) / Pfgb / Pfgb
+	var Vbon = m * m * (EL*Db + µb*µb*VL)
+	var DX = Dr + Pfgr*Vbon + Pfgr*(1-Pfgr)*(EL*m*µb-µr)*(EL*m*µb-µr)
+	if sp.IsMain() {
+		fmt.Fprintf(w, "base: µ = %.8g%%, σ[base] = %.6g\n", µr*100, math.Sqrt(Dr))
+		fmt.Fprintf(w, "free: HRfg = 1/%.5g, EL = %.5g, q = %.5g\n", 1/Pfgr, EL, q)
+		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(fg) = %.8g%%\n", µr*100, q, µb*100, EV*100)
+	}
+	slot.Print_all(w, sp, sr, EV, DX)
+	return EV, DX
+}
+
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(1/2) bonus reels calculations\n")
 	var gf = NewGame(sp.Sel)
@@ -26,34 +51,8 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(2/2) regular reels calculations\n")
 	var gr = NewGame(sp.Sel)
 	var sr = slot.NewSnapFlat(sn, 5).SetCost(gr.Cost())
-	// custom parsheet
-	var m = 1.0
 	var calcr = func(w io.Writer) (float64, float64) {
-		// bonus reels parameters
-		var µb, Dsymb = slot.EvD(sf)
-		var Pfgb, _, _ = slot.Efs(sf)
-		// regular reels parameters
-		var µr, Dsymr = slot.EvD(sr)
-		var Pfgr, _, _ = slot.Efs(sr)
-		// calculation
-		var q = Pfgr / Pfgb
-		var rtp = µr + m*q*µb
-		var EL = 1 / Pfgb
-		var VL = (1 - Pfgb) / Pfgb / Pfgb
-		var Vbon = m * m * (EL*Dsymb + µb*µb*VL)
-		var D = Dsymr + Pfgr*Vbon + Pfgr*(1-Pfgr)*(EL*m*µb-µr)*(EL*m*µb-µr)
-		if sp.IsFG() {
-			fmt.Fprintf(w, "*bonus reels*\n")
-			fmt.Fprintf(w, "RTP(fg) = %.8g%%\n", µb*100)
-		}
-		if sp.IsMain() {
-			fmt.Fprintf(w, "*regular reels*\n")
-			fmt.Fprintf(w, "symbols: µ = %.8g%%, σ[sym] = %.6g\n", µr*100, math.Sqrt(Dsymr))
-			fmt.Fprintf(w, "free games: HRfg = 1/%.5g, EL = %.5g, q = %.5g\n", 1/Pfgr, EL, q)
-			fmt.Fprintf(w, "RTP = %.5g(sym) + %.5g*%.5g(fg) = %.8g%%\n", µr*100, q, µb*100, rtp*100)
-		}
-		slot.Print_all(w, sp, sr, rtp, D)
-		return rtp, D
+		return Parsheet(w, sp, sr, sf)
 	}
 	return slot.ScanReels(ctx, sp, sr, gr, calcr)
 }

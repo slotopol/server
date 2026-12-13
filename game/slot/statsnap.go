@@ -320,9 +320,6 @@ func (ss *StatSnap) NSQ() (N, S, Q float64) {
 // normalized by spin cost.
 func (ss *StatSnap) Tail() (m3, m4 float64) {
 	var cost = ss.Cost()
-	if cost == 0 {
-		panic("cost is not set at StatSnap")
-	}
 	var N = float64(ss.A[0].N)
 	m3 = ss.S3 / N / cost / cost / cost
 	m4 = ss.S4 / N / cost / cost / cost / cost
