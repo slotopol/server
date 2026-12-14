@@ -11,24 +11,51 @@ import (
 
 // custom parsheet
 func Parsheet(w io.Writer, sp *slot.ScanPar, sr, sf *slot.StatSnap) (float64, float64) {
-	const m = 1.0
-	// bonus reels parameters
-	var µb, Db = slot.EvD(sf)
-	var Pfgb, _, _ = slot.Efs(sf)
-	// regular reels parameters
-	var µr, Dr = slot.EvD(sr)
-	var Pfgr, _, _ = slot.Efs(sr)
-	// calculation
-	var q = Pfgr / Pfgb
-	var EV = µr + m*q*µb
-	var EL = 1 / Pfgb
-	var VL = (1 - Pfgb) / Pfgb / Pfgb
-	var Vbon = m * m * (EL*Db + µb*µb*VL)
-	var DX = Dr + Pfgr*Vbon + Pfgr*(1-Pfgr)*(EL*m*µb-µr)*(EL*m*µb-µr)
+	// regular reels statistics
+	var Nr = sr.N()
+	var costr = sr.Cost()
+	var µr = (sr.S() / Nr) / costr
+	var Dr = (sr.Q/Nr)/(costr*costr) - µr*µr
+	var pr = sr.Cfg() / Nr
+	var µtr = 0.0
+	if sr.Cfg() > 0 {
+		µtr = (sr.Stf / sr.Cfg()) / costr
+	}
+	var Ctr = pr * (µtr - µr)
+
+	// bonus reels statistics (stop event on 2 scatters with probability pf)
+	var Nf = sf.N()
+	var costf = sf.Cost()
+	var µf = (sf.S() / Nf) / costf
+	var Df = (sf.Q/Nf)/(costf*costf) - µf*µf
+	var pf = sf.Cfg() / Nf
+
+	var µstop = 0.0
+	if sf.Cfg() > 0 {
+		µstop = (sf.Stf / sf.Cfg()) / costf
+	}
+
+	// geometric series length L ~ Geom(pf) on {1, 2, ...} including stop spin
+	var Lavg = 1.0 / pf
+	var q = pr * Lavg
+	var µbon = Lavg * µf
+	var EV = µr + q*µf
+
+	// continuing vs stopping free-spin components
+	var pfinv = 1.0 - pf
+	var µcont = (µf - pf*µstop) / pfinv
+	var m2f = Df + µf*µf
+	var m2cont = (m2f - pf*µstop*µstop) / pfinv
+	var Dcont = m2cont - µcont*µcont
+	var Dstop = 0.0
+
+	var Dbon = Dstop + (pfinv/pf)*Dcont + (pfinv/(pf*pf))*µcont*µcont
+	var DX = Dr + pr*Dbon + pr*(1.0-pr)*µbon*µbon + 2.0*Ctr*µbon
+
 	if sp.IsMain() {
 		fmt.Fprintf(w, "base: µ = %.8g%%, σ[base] = %.6g\n", µr*100, math.Sqrt(Dr))
-		fmt.Fprintf(w, "free: HRfg = 1/%.5g, EL = %.5g, q = %.5g\n", 1/Pfgr, EL, q)
-		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(fg) = %.8g%%\n", µr*100, q, µb*100, EV*100)
+		fmt.Fprintf(w, "free: HRfg = 1/%.5g, <L> = %.5g, q = %.5g\n", 1.0/pr, Lavg, q)
+		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µf*100, EV*100)
 	}
 	slot.Print_all(w, sp, sr, EV, DX)
 	return EV, DX

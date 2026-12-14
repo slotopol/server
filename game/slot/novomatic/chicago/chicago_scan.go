@@ -9,34 +9,62 @@ import (
 	"github.com/slotopol/server/game/slot"
 )
 
+const (
+	Em  = (1 + 2 + 3 + 5 + 10) / 5.0 // average multiplier
+	Em2 = (1*1 + 2*2 + 3*3 + 5*5 + 10*10) / 5.0
+	Em3 = (1*1*1 + 2*2*2 + 3*3*3 + 5*5*5 + 10*10*10) / 5.0
+	Em4 = (1*1*1*1 + 2*2*2*2 + 3*3*3*3 + 5*5*5*5 + 10*10*10*10) / 5.0
+	Dm  = Em2 - Em*Em
+)
+
+// custom parsheet
+func Parsheet(w io.Writer, sp *slot.ScanPar, s *slot.StatSnap) (float64, float64) {
+	const L float64 = 12.0
+
+	// Shared reel statistics
+	var cost = s.Cost()
+	var µr, Dr float64 = slot.EvD(s)
+	var p float64 = s.Cfg() / s.N()
+	var µt float64 = 0.0
+	if s.Cfg() > 0 {
+		µt = s.Stf / s.Cfg() / cost
+	}
+	var Ctr float64 = p * (µt - µr)
+
+	// Single free spin parameters (X_fg = M * X)
+	var µfg float64 = Em * µr
+	var Dfg float64 = Em2*(s.Q/s.N()/cost/cost) - µfg*µfg
+	var Ctf float64 = Em * Ctr
+
+	// Aggregate cycle EV and DX
+	var denom float64 = 1.0 - L*p
+	var Lt float64 = L / denom
+	var EK float64 = p * L
+	var q float64 = EK / denom
+	var EV float64 = µr + q*µfg
+
+	var µsf float64 = (L * µfg) / denom
+	var Dbf float64 = (Dfg + p*(1.0-p)*µsf*µsf + 2.0*Ctf*µsf) / denom
+	var µbon float64 = Lt * µfg
+	var Dbon float64 = L * Dbf
+	var DX float64 = Dr + p*Dbon + p*(1.0-p)*µbon*µbon + 2.0*Ctr*µbon
+
+	if sp.IsMain() {
+		fmt.Fprintf(w, "base: µ = %.8g%%, σ[base] = %.6g\n", µr*100, math.Sqrt(Dr))
+		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, q = %.5g\n", 1/p, EK, q)
+		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µfg*100, EV*100)
+	}
+	slot.Print_all(w, sp, s, EV, DX)
+	slot.Print_bonusbuy(w, sp, s, EV, 1, µfg, EK)
+	return EV, DX
+}
+
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
 	var s = slot.NewSnapFlat(sn, 5).SetCost(g.Cost())
 
-	// custom parsheet
-	const L = 12
 	var calc = func(w io.Writer) (float64, float64) {
-		var µ, Dsym = slot.EvD(s)
-		var Pfg, q, _ = slot.Efs(s)
-		var sq = 1 / (1 - q)
-		var Em1, Em2 float64
-		for _, m := range MultChoose {
-			Em1 += m
-			Em2 += m * m
-		}
-		Em1 /= float64(len(MultChoose))
-		Em2 /= float64(len(MultChoose))
-		var rtpfs = Em1 * sq * µ
-		var rtp = µ + q*rtpfs
-		var Eser, Dser = L * sq, L * q * sq * sq * sq
-		var D = Dsym + Pfg*(Em2*Eser*Dsym+Em1*Em1*µ*µ*Dser)
-		if sp.IsMain() {
-			fmt.Fprintf(w, "symbols: µ = %.8g%%, σ[sym] = %.6g\n", µ*100, math.Sqrt(Dsym))
-			fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g, sq = 1/(1-q) = %.5g\n", 1/Pfg, q, sq)
-			fmt.Fprintf(w, "RTP = %.5g(sym) + %.5g*%.5g(fg) = %.8g%%\n", µ*100, q, rtpfs*100, rtp*100)
-		}
-		slot.Print_all(w, sp, s, rtp, D)
-		return rtp, D
+		return Parsheet(w, sp, s)
 	}
 
 	return slot.ScanReels(ctx, sp, s, g, calc)

@@ -191,7 +191,8 @@ func (sp *StatPage) Update(wins Wins) (pay float64, tf int, tb int) {
 }
 
 type StatSnap struct {
-	EC  uint64  `yaml:"EC"`
+	EC uint64 `yaml:"EC"` // error count, number of spins with errors
+	// Raw moments of the 1st, 2nd, 3rd and 4th orders
 	Q   float64 `yaml:"Q"`             // Σ(pay * pay)
 	S3  float64 `yaml:"S3"`            // Σ(pay * pay * pay)
 	S4  float64 `yaml:"S3"`            // Σ(pay * pay * pay * pay)

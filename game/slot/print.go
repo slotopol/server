@@ -25,7 +25,7 @@ func Print_delta(w io.Writer, sp *ScanPar, ss MathSimulator, µ, D float64) {
 	var vi = pm.Ztwo(sp.Conf) * σ
 	var N = ss.N()
 	var Δ = vi / math.Sqrt(N)
-	fmt.Fprintf(w, "Δ[%.4g%%] = %.4g%%, {%.8g...%.8g}\n", sp.Conf*100, Δ*100, (µ-Δ)*100, (µ+Δ)*100)
+	fmt.Fprintf(w, "Δ[%.4g%%] = %.4g%%, RTP ∈ {%.8g...%.8g}\n", sp.Conf*100, Δ*100, (µ-Δ)*100, (µ+Δ)*100)
 }
 
 func Print_vi(w io.Writer, sp *ScanPar, µ, D float64) {
