@@ -79,7 +79,6 @@ func SetupParSheet(pf *pflag.FlagSet, sp *game.ScanPar, gi *game.GameInfo) (err 
 	var pfm = map[string]uint{
 		"main":   game.PF_main,
 		"jack":   game.PF_jack,
-		"fg":     game.PF_fg,
 		"vi":     game.PF_vi,
 		"skew":   game.PF_skew,
 		"ci":     game.PF_ci,
@@ -196,7 +195,6 @@ func init() {
 	// print flags
 	f.Bool("main", true, "print RTP, sigma and other main information")
 	f.Bool("jack", true, "print info about progressive jackpots")
-	f.Bool("fg", true, "print info for bonus reels")
 	f.Bool("vi", true, "print volatility index")
 	f.Bool("skew", false, "print skewness and kurtosis")
 	f.Bool("ci", false, "print bankroll and convergence index")

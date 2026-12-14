@@ -12,8 +12,8 @@ import (
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
 	var s = slot.NewSnapFlat(sn, 5).SetCost(g.Cost())
-	var r3 = g.GetReels(sp.MRTP)[2]
 	// custom parsheet
+	var r3 = g.GetReels(sp.MRTP)[2]
 	var njb float64
 	for _, sym := range r3 {
 		if sym == jazz {
@@ -34,11 +34,11 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		var Vbon = L*L*µ*µ*(md-math.Pow(1+p, 2*L)) + md*L*Dsym
 		var D = Dsym + HRfg*(Vbon+(Wavg-µ)*(Wavg-µ))
 		if sp.IsMain() {
-			fmt.Fprintf(w, "symbols: µ = %.8g%%, σ[sym] = %.6g\n", µ*100, math.Sqrt(Dsym))
+			fmt.Fprintf(w, "base: µ = %.8g%%, σ[base] = %.6g\n", µ*100, math.Sqrt(Dsym))
 			fmt.Fprintf(w, "free: HRfg = 1/%.5g\n", 1/HRfg)
 			fmt.Fprintf(w, "jazzbee: HRjb = 1/%.5g, mjb = %.5g\n", 1/p, mjb)
 			fmt.Fprintf(w, "average bonus win: Wavg = %.5g\n", Wavg)
-			fmt.Fprintf(w, "RTP = %.5g(sym) + %.5g*%.5g(fg) = %.8g%%\n", µ*100, HRfg, Wavg*100, rtp*100)
+			fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(fg) = %.8g%%\n", µ*100, HRfg, Wavg*100, rtp*100)
 		}
 		slot.Print_all(w, sp, s, rtp, D)
 		return rtp, D

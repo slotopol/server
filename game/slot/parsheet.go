@@ -294,7 +294,7 @@ func Parsheet_affixonce(w io.Writer, sp *ScanPar, s MathSimulator, Lr, Lf float6
 	var Etotal = Lr + Lf*Pre
 	var Vlen = µ * µ * Lf * Lf * Pre * (1 - Pre)
 	var DX = m * m * (Etotal*D + Vlen)
-	if sp.IsFG() {
+	if sp.IsMain() {
 		fmt.Fprintf(w, "base: µ = %.8g%%, σ[base] = %.6g\n", µ*100, math.Sqrt(D))
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, E[K2] = %.5g\n", 1/HRfg, EK, EK2)
 		fmt.Fprintf(w, "RTP = %.5g*(1+%.5g) = %.8g%%\n", µ*100, Pre*Lf/Lr, EV*100)

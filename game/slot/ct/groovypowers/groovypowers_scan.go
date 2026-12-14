@@ -15,7 +15,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var sf = slot.NewSnapFlat(sn, 5).SetCost(gf.Cost())
 	gf.BM = true // set bonus mode
 	var calcf = func(w io.Writer) (float64, float64) {
-		return slot.Parsheet_simple(w, sp, sf)
+		return slot.Parsheet_simple(w, sp.Affix(), sf)
 	}
 	slot.ScanReels(ctx, sp, sf, gf, calcf)
 

@@ -54,9 +54,9 @@ func Print_skew(w io.Writer, sp *ScanPar, ss MathSimulator, µ, D float64) {
 	var µ3 = m3 - 3*µ*D - µ*µ*µ
 	var µ4 = m4 - 4*µ*µ3 - 6*µ*µ*D - µ*µ*µ*µ
 	var σ = math.Sqrt(D)
-	var γ1 = µ3 / σ / σ / σ // Skewness
-	var β2 = µ4 / D / D     // Kurtosis
-	var γ2 = β2 - 3         // Excess Kurtosis
+	var γ1 = µ3 / (σ * σ * σ) // Skewness
+	var β2 = µ4 / (D * D)     // Kurtosis
+	var γ2 = β2 - 3           // Excess Kurtosis
 	fmt.Fprintln(w)
 	fmt.Fprintf(w, "skewness and kurtosis:\n")
 	fmt.Fprintf(w, "µ3 = %.5g, µ4 = %.5g\n", µ3, µ4)

@@ -224,7 +224,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		var s = slot.NewSnapFlat(sn, 5).SetCost(gf.Cost())
 		sf[es-1] = s
 		var calcf = func(w io.Writer) (float64, float64) {
-			if sp.IsFG() {
+			if sp.IsMain() {
 				fmt.Fprintf(w, "w[%d] = 1/%.5g\n", es, 1/wi[es-1])
 			}
 			return slot.Parsheet_singlereelrecur(w, sp.Affix(), s, 1)

@@ -58,6 +58,15 @@ func Parsheet(w io.Writer, sp *slot.ScanPar, sr, sf *slot.StatSnap) (float64, fl
 		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µf*100, EV*100)
 	}
 	slot.Print_all(w, sp, sr, EV, DX)
+	if sp.IsBuy() {
+		var cost = sr.Cost()
+		var Wtr = cost * µtr
+		var Wfg = Wtr + cost*µbon
+		var Cbuy = Wfg / EV
+		fmt.Fprintln(w)
+		fmt.Fprintf(w, "feature buy:\n")
+		fmt.Fprintf(w, "<L> = %.5g, <Wtr> = %.5g, Wfg = %.5g, Cbuy = %.5g\n", Lavg, Wtr, Wfg, Cbuy)
+	}
 	return EV, DX
 }
 
@@ -67,7 +76,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var sf = slot.NewSnapFlat(sn, 5).SetCost(gf.Cost())
 	gf.FSR = -1 // set free spins mode
 	var calcf = func(w io.Writer) (float64, float64) {
-		return slot.Parsheet_simple(w, sp, sf)
+		return slot.Parsheet_simple(w, sp.Affix(), sf)
 	}
 	slot.ScanReels(ctx, sp, sf, gf, calcf)
 

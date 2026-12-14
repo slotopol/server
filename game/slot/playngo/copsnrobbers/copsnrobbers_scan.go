@@ -16,7 +16,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	gf.FSR = Efs // set free spins mode
 	gf.M = 1
 	var calcf = func(w io.Writer) (float64, float64) {
-		return slot.Parsheet_simple(w, sp, sf)
+		return slot.Parsheet_simple(w, sp.Affix(), sf)
 	}
 	slot.ScanReels(ctx, sp, sf, gf, calcf)
 
@@ -52,15 +52,10 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		var Vbon = Em2*EL*Dsymb + µb*µb*(Em2*EL2-Em*EL*Em*EL)
 		var D = Dsymr + Pfg*Vbon + Pfg*(1-Pfg)*(µb-µr)*(µb-µr)
 
-		if sp.IsFG() {
-			fmt.Fprintf(w, "*bonus reels*\n")
-			fmt.Fprintf(w, "RTP(fg) = %.8g%%\n", Em*µb*100)
-		}
 		if sp.IsMain() {
-			fmt.Fprintf(w, "*regular reels*\n")
-			fmt.Fprintf(w, "symbols: µ = %.8g%%, σ[sym] = %.6g\n", µr*100, math.Sqrt(Dsymr))
+			fmt.Fprintf(w, "base: µ = %.8g%%, σ[base] = %.6g\n", µr*100, math.Sqrt(Dsymr))
 			fmt.Fprintf(w, "free: HRfg = 1/%.5g, q = %.5g\n", 1/Pfg, q)
-			fmt.Fprintf(w, "RTP = %.5g(sym) + %.5g*%.5g(fg) = %.8g%%\n", µr*100, q, Em*µb*100, rtp*100)
+			fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(fg) = %.8g%%\n", µr*100, q, Em*µb*100, rtp*100)
 		}
 		slot.Print_all(w, sp, sr, rtp, D)
 		return rtp, D

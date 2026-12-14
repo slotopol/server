@@ -61,9 +61,9 @@ func Skew(s MathSimulator, µ, D float64) (γ1, γ2 float64) {
 	var µ3 = m3 - 3*µ*D - µ*µ*µ
 	var µ4 = m4 - 4*µ*µ3 - 6*µ*µ*D - µ*µ*µ*µ
 	var σ = math.Sqrt(D)
-	γ1 = µ3 / σ / σ / σ // Skewness
-	var β2 = µ4 / D / D // Kurtosis
-	γ2 = β2 - 3         // Excess Kurtosis
+	γ1 = µ3 / (σ * σ * σ) // Skewness
+	var β2 = µ4 / (D * D) // Kurtosis
+	γ2 = β2 - 3           // Excess Kurtosis
 	return
 }
 

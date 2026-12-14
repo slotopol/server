@@ -89,7 +89,6 @@ const ( // print flags for slots
 	PF_main = 1 << iota // RTP, sigma and other main information
 
 	PF_jack   // info about progressive jackpots
-	PF_fg     // info for bonus reels
 	PF_vi     // volatility index
 	PF_skew   // skewness and kurtosis
 	PF_ci     // bankroll and convergence index
@@ -101,7 +100,7 @@ const ( // print flags for slots
 	PF_cas    // cascades contribution to payouts
 	PF_buy    // feature buy
 	PF_raw    // simulator raw data
-	PF_affix  = PF_main + PF_fg + PF_vi + PF_raw
+	PF_affix  = PF_main + PF_vi + PF_raw
 )
 
 type (
@@ -230,10 +229,6 @@ func (sp *ScanPar) IsMain() bool {
 
 func (sp *ScanPar) IsJack() bool {
 	return sp.PF&PF_jack != 0
-}
-
-func (sp *ScanPar) IsFG() bool {
-	return sp.PF&PF_fg != 0
 }
 
 func (sp *ScanPar) IsVI() bool {
