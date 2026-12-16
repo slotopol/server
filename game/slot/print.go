@@ -50,7 +50,7 @@ func Print_skew(w io.Writer, sp *ScanPar, ss MathSimulator, µ, D float64) {
 		fmt.Fprintln(w, "skewness and kurtosis is N/A")
 		return
 	}
-	var m3, m4 = ss.Tail()
+	var m3, m4 = ss.RM3(), ss.RM4()
 	var µ3 = m3 - 3*µ*D - µ*µ*µ
 	var µ4 = m4 - 4*µ*µ3 - 6*µ*µ*D - µ*µ*µ*µ
 	var σ = math.Sqrt(D)
@@ -294,11 +294,11 @@ func Print_bonusbuy(w io.Writer, sp *ScanPar, s MathSimulator, EV, m, µf, EKf f
 	if !sp.IsBuy() {
 		return
 	}
+	var cost = s.Cost()
 	var Cfg, Cfs, _ = s.FGC()
-	var Stf, _ = s.Stx()
 	var Lmr = Cfs / Cfg
-	var Wmtr = Stf / Cfs
-	var Wfg = Wmtr + m*Lmr/(1-EKf)*µf*s.Cost()
+	var Wmtr = cost * s.MuTF()
+	var Wfg = Wmtr + cost*m*Lmr/(1-EKf)*µf
 	var Cbuy = Wfg / EV
 	fmt.Fprintln(w)
 	fmt.Fprintf(w, "feature buy:\n")

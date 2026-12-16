@@ -30,34 +30,37 @@ type MathSimulator interface {
 	Cost() float64
 	// N returns number of processed grid reshuffles, including with no wins.
 	N() float64
-	// NSQ returns number of spins, sum of pays, sum of squares of pays by spin,
-	// normalized by spin cost.
-	NSQ() (N, S, Q float64)
-	// Tail returns raw moments of the 3rd and 4th orders
-	// normalized by spin cost.
-	Tail() (m3, m4 float64)
+	// Raw moment of 1st order µ = S/N (sum of pays by spin) normalized by spin cost.
+	RM1() float64
+	// Raw moment of 2nd order (sum of squares of pays by spin) normalized by spin cost.
+	RM2() float64
+	// Raw moment of 3rd order (sum of cubes of pays by spin) normalized by spin cost.
+	RM3() float64
+	// Raw moment of 4th order (sum of 4th powers of pays by spin) normalized by spin cost.
+	RM4() float64
+	// Normalized mean payout of trigger/stop/retrigger spins.
+	MuTF() float64
+	// Normalized mean payout of spins where any bonus mini-game is triggered.
+	MuTB() float64
 	// FGC returns counter of triggering free game series, total count of free spins,
 	// and sum of squared free spin series lengths.
 	FGC() (Cfg, Cfs, Qfs float64)
-	// Stx returns Stf - sum of products of base reel payout and awarded
-	// free spin length across all combinations and Stb - Sum of base reel
-	// payouts on spins where any bonus mini-game is triggered.
-	Stx() (Stf, Stb float64)
+	// Count of bonus with given 1-based ID.
+	Cb(bid int) float64
 }
 
 type ScanPar = game.ScanPar
 
-// Returns plain math expectation (µ = S/N) and plain dispersion (D = Q/N - µ*µ).
+// Returns plain math expectation (µ = S/N) and base dispersion (D = Q/N - µ*µ).
 func EvD(s MathSimulator) (µ, D float64) {
-	var N, S, Q = s.NSQ()
-	µ = S / N
-	D = Q/N - µ*µ
+	µ = s.RM1()
+	D = s.RM2() - µ*µ
 	return
 }
 
 // Returns skewness & excess kurtosis.
 func Skew(s MathSimulator, µ, D float64) (γ1, γ2 float64) {
-	var m3, m4 = s.Tail()
+	var m3, m4 = s.RM3(), s.RM4()
 	var µ3 = m3 - 3*µ*D - µ*µ*µ
 	var µ4 = m4 - 4*µ*µ3 - 6*µ*µ*D - µ*µ*µ*µ
 	var σ = math.Sqrt(D)
@@ -75,15 +78,6 @@ func Efs(s MathSimulator) (HRfg, EK, EK2 float64) {
 	HRfg = Cfg / N
 	EK = Cfs / N
 	EK2 = Qfs / N
-	return
-}
-
-// Returns expectation of Stf, Stb values.
-func Etx(s MathSimulator) (Etf, Etb float64) {
-	var N = s.N()
-	var Stf, Stb = s.Stx()
-	Etf = Stf / N
-	Etb = Stb / N
 	return
 }
 

@@ -176,7 +176,7 @@ func (sp *StatPage) Update(wins Wins) (pay float64, tf int, tb int) {
 			sp.Cfg++
 			sp.Cfs += uint64(wi.FS)
 			sp.Qfs += uint64(wi.FS * wi.FS)
-			tf += wi.FS
+			tf++
 		}
 		if wi.BID != 0 {
 			sp.Cb[wi.BID-1]++
@@ -239,12 +239,6 @@ func (ss *StatSnap) MakeSym(sym Sym, rn int) *StatSnap {
 	return ss
 }
 
-// Returns the cost of 1 spin (total bet). It stored at Bd[1] field
-// that should have cost of 1 spin in any scale of histogram.
-func (ss *StatSnap) Cost() float64 {
-	return ss.Bd[1]
-}
-
 // Setup histogram scale by given cost of 1 spin (total bet).
 func (ss *StatSnap) SetCost(cost float64) *StatSnap {
 	ss.Bd[1] = cost
@@ -299,31 +293,54 @@ func (ss *StatSnap) Add(as Simulator) {
 	}
 }
 
+// Returns the cost of 1 spin (total bet). It stored at Bd[1] field
+// that should have cost of 1 spin in any scale of histogram.
+func (ss *StatSnap) Cost() float64 {
+	return ss.Bd[1]
+}
+
 // N returns number of processed grid reshuffles, including with no wins.
 func (ss *StatSnap) N() float64 {
 	return float64(ss.A[0].N)
 }
 
-// NSQ returns number of spins, sum of pays, sum of squares of pays by spin,
-// normalized by spin cost.
-func (ss *StatSnap) NSQ() (N, S, Q float64) {
+// Raw moment of 1st order µ = S/N (sum of pays by spin) normalized by spin cost.
+func (ss *StatSnap) RM1() float64 {
 	var cost = ss.Cost()
-	if cost == 0 {
-		panic("cost is not set at StatSnap")
+	return ss.S() / (ss.N() * cost)
+}
+
+// Raw moment of 2nd order (sum of squares of pays by spin) normalized by spin cost.
+func (ss *StatSnap) RM2() float64 {
+	var cost = ss.Cost()
+	return ss.Q / (ss.N() * cost * cost)
+}
+
+// Raw moment of 3rd order (sum of cubes of pays by spin) normalized by spin cost.
+func (ss *StatSnap) RM3() float64 {
+	var cost = ss.Cost()
+	return ss.S3 / (ss.N() * cost * cost * cost)
+}
+
+// Raw moment of 4th order (sum of 4th powers of pays by spin) normalized by spin cost.
+func (ss *StatSnap) RM4() float64 {
+	var cost = ss.Cost()
+	return ss.S4 / (ss.N() * cost * cost * cost * cost)
+}
+
+// Normalized mean payout of trigger/stop/retrigger spins.
+func (ss *StatSnap) MuTF() (µ float64) {
+	if cost, cfg := ss.Cost(), ss.Cfg(); cfg > 0 {
+		µ = ss.Stf / (cfg * cost)
 	}
-	N = float64(ss.A[0].N)
-	S = ss.S() / cost
-	Q = ss.Q / (cost * cost)
 	return
 }
 
-// Tail returns raw moments of the 3rd and 4th orders
-// normalized by spin cost.
-func (ss *StatSnap) Tail() (m3, m4 float64) {
-	var cost = ss.Cost()
-	var N = float64(ss.A[0].N)
-	m3 = ss.S3 / N / (cost * cost * cost)
-	m4 = ss.S4 / N / (cost * cost * cost * cost)
+// Normalized mean payout of spins where any bonus mini-game is triggered.
+func (ss *StatSnap) MuTB() (µ float64) {
+	if cost, cb := ss.Cost(), ss.Cbsum(); cb > 0 {
+		µ = ss.Stb / (cb * cost)
+	}
 	return
 }
 
@@ -369,11 +386,18 @@ func (ss *StatSnap) Cb(bid int) float64 {
 	return float64(sum)
 }
 
-// Stx returns Stf - sum of products of base reel payout and awarded
-// free spin length across all combinations and Stb - Sum of base reel
-// payouts on spins where any bonus mini-game is triggered.
-func (ss *StatSnap) Stx() (Stf, Stb float64) {
-	return ss.Stf, ss.Stb
+// Count of all bonuses.
+func (ss *StatSnap) Cbsum() float64 {
+	var sum uint64
+	for _, sp := range ss.A {
+		if sp.N == 0 {
+			break
+		}
+		for _, c := range sp.Cb {
+			sum += c
+		}
+	}
+	return float64(sum)
 }
 
 // SymPays returns sum of pays for given 1-based symbol.
@@ -505,7 +529,7 @@ func (ss *StatSnap) Simulate(g SlotGame, wins *Wins, mrtp float64) {
 			ss.Stf += pay * float64(tf)
 		}
 		if tb > 0 {
-			ss.Stb += pay
+			ss.Stb += pay * float64(tb)
 		}
 		switch {
 		case pay <= ss.Bd[1]:

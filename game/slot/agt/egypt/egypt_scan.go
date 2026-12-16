@@ -34,19 +34,36 @@ func NewStat() *Stat {
 	}
 }
 
-func (s *Stat) Tail() (m3, m4 float64) {
-	var cost = s.Cost()
-	var N = float64(s.A[0].N)
-	m3 = Em3 * s.S3 / N / cost / cost / cost
-	m4 = Em4 * s.S4 / N / cost / cost / cost / cost
-	return
+// Raw moment of 1st order µ = S/N (sum of pays by spin) normalized by spin cost.
+func (ss *Stat) RM1() float64 {
+	var cost = ss.Cost()
+	return Em * ss.S() / (float64(ss.A[0].N) * cost)
+}
+
+// Raw moment of 2nd order (sum of squares of pays by spin) normalized by spin cost.
+func (ss *Stat) RM2() float64 {
+	var cost = ss.Cost()
+	return Em2 * ss.Q / (float64(ss.A[0].N) * cost * cost)
+}
+
+// Raw moment of 3rd order (sum of cubes of pays by spin) normalized by spin cost.
+func (ss *Stat) RM3() float64 {
+	var cost = ss.Cost()
+	return Em3 * ss.S3 / (float64(ss.A[0].N) * cost * cost * cost)
+}
+
+// Raw moment of 4th order (sum of 4th powers of pays by spin) normalized by spin cost.
+func (ss *Stat) RM4() float64 {
+	var cost = ss.Cost()
+	return Em4 * ss.S4 / (float64(ss.A[0].N) * cost * cost * cost * cost)
 }
 
 // custom parsheet
-func Parsheet(w io.Writer, sp *slot.ScanPar, s slot.MathSimulator) (float64, float64) {
-	var µx, Dx = slot.EvD(s)
-	var EV = Em * µx
-	var DX = Dm*Dx + Dm*µx*µx + Em*Em*Dx
+func Parsheet(w io.Writer, sp *slot.ScanPar, s *Stat) (float64, float64) {
+	var N, cost = s.N(), s.Cost()
+	var µx = s.S() / (N * cost)
+	var Dx = s.Q/(N*cost*cost) - µx*µx
+	var EV, DX = slot.EvD(s)
 	if sp.IsMain() {
 		fmt.Fprintf(w, "mult: µm = %.6g, σm = %.6g\n", Em, math.Sqrt(Dm))
 		fmt.Fprintf(w, "base: µx = %.8g%%, σx = %.6g\n", µx*100, math.Sqrt(Dx))

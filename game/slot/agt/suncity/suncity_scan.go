@@ -17,10 +17,7 @@ func Parsheet(w io.Writer, sp *slot.ScanPar, sr, sf *slot.StatSnap) (float64, fl
 	var µr = (sr.S() / Nr) / costr
 	var Dr = (sr.Q/Nr)/(costr*costr) - µr*µr
 	var pr = sr.Cfg() / Nr
-	var µtr = 0.0
-	if sr.Cfg() > 0 {
-		µtr = (sr.Stf / sr.Cfg()) / costr
-	}
+	var µtr = sr.MuTF()
 	var Ctr = pr * (µtr - µr)
 
 	// bonus reels statistics (stop event on 2 scatters with probability pf)

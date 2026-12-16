@@ -140,10 +140,7 @@ func Parsheet(w io.Writer, sp *slot.ScanPar, sr *slot.StatSnap, sf []*slot.StatS
 	var µr, Dr = slot.EvD(sr)
 	var pr = sr.Cfg() / sr.N()
 	var HRfg = pr
-	var µtr float64
-	if sr.Cfg() > 0 {
-		µtr = sr.Stf / sr.Cfg() / sr.Cost()
-	}
+	var µtr = sr.MuTF()
 	var Ctr = pr * (µtr - µr)
 	// bonus reels parameters
 	var µfg, Dfg float64

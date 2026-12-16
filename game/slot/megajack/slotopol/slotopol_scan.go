@@ -8,7 +8,6 @@ import (
 )
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
-	CalcMonopoly()
 	var g = NewGame(sp.Sel)
 	var s = slot.NewStatSnap(1, sn, 5, mjap, 0).SetCost(g.Cost())
 

@@ -148,30 +148,31 @@ completed 100% (50722560), time spent 8.7824341s
 
 reels lengths [34, 37, 35, 36, 32], total reshuffles 50722560
 base: µ = 90.41822%, σ[base] = 5.72795
-free: HRfg = 1/564.49, E[K] = 0.017715, q = 0.018035
+free: HRfg = 1/564.49, <L> = 10, q = 0.018035
 RTP = 90.418*(1 + 0.018035*3) = 95.310212%
-σ = 6.41938, CV = 6.73525, VI[95%] = 12.5818 (Medium-High)
+DX = 38.135(96.5%) + 1.3728(3.48%) + -0.0035427(-0.00897%) = 39.504032
+σ = 6.28522, CV = 6.59449, VI[95%] = 12.3188 (Medium-High)
 
 skewness and kurtosis:
-µ3 = 5647.6, µ4 = 1.8208e+06
-γ1 = 21.349, γ2 = 1069.2
+µ3 = 5652.5, µ4 = 1.8208e+06
+γ1 = 22.766, γ2 = 1163.7
 Ncrit[95%] = 1
 
 bankroll and convergence:
-for casino: Nmax[95%] = 12673, BR[Nmax] = 594.33057
-for player: CI[95%] = 4Nmax = 50691, BR[CI] = 4754.6446
+for casino: Nmax[95%] = 12149, BR[Nmax] = 569.74789
+for player: CI[95%] = 4Nmax = 48595, BR[CI] = 4557.9831
 
 skew-adjusted bankroll and convergence:
-for casino: Nmax[95%@CF] = 12709, BR[Nmax@CF] = 631.57061
-for player: CI[95%@CF] = 52304, BR[CI@CF] = 4827.9913
+for casino: Nmax[95%@CF] = 12189, BR[Nmax@CF] = 608.52853
+for player: CI[95%@CF] = 50275, BR[CI@CF] = 4634.2653
 
 RTP spread for spins number with confidence 95%:
-    1000: 55.52% ... 135.10%
-   10000: 82.73% ... 107.89%
-   71974: 90.62% ... 100.00%
-  100000: 91.33% ... 99.29%
- 1000000: 94.05% ... 96.57%
-10000000: 94.91% ... 95.71%
+    1000: 56.35% ... 134.27%
+   10000: 82.99% ... 107.63%
+   68997: 90.62% ... 100.00%
+  100000: 91.41% ... 99.21%
+ 1000000: 94.08% ... 96.54%
+10000000: 94.92% ... 95.70%
 
 cascade metrics:
 N[1] = 17002368, HR[1] = Kf1 = 1/2.9833
@@ -230,9 +231,11 @@ Here output means:
 
 * `RTP` and `σ` - final key parameters of reels.
 
+* `DX` is decomposition of the final variance into components. Here is: `38.135(96.5%)` - contribution of reels variance; `1.3728(3.48%)` - contribution of the free games streak length variance; `-0.0035427(-0.00897%)` - contribution of the trigger-spin covariance. In this game, scatters do not offer a cash payout of their own, and their appearance "displaces" line payouts, which results in a small negative adjustment.
+
 * `HRfg` = $C_{fg} / N$ is free games hit rate, shows mathematical expectation of hit that starts series of free spins. Means how many spins to wait before free games hit.
 
-* `E[K]` = $C_{fs} / N$ - expected initial free spins per spin, where $C_{fs}$ is sum of all wined free spins.
+* `<L>` = $C_{fs} / C_{fg}$ - average length of a free spin series.
 
 * `q` = $E[K] / (1 - E[K])$, - ratio of total free spins to paid spins (sum of an infinite decreasing geometric progression, converging under E[K] < 1).
 
