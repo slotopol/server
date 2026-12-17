@@ -10,27 +10,17 @@ import (
 )
 
 // custom parsheet
-func Parsheet(w io.Writer, sp *slot.ScanPar, sr, sf *slot.StatSnap) (float64, float64) {
+func Parsheet(w io.Writer, sp *slot.ScanPar, sr, sf slot.MathSimulator) (float64, float64) {
 	// regular reels statistics
-	var Nr = sr.N()
-	var costr = sr.Cost()
-	var µr = (sr.S() / Nr) / costr
-	var Dr = (sr.Q/Nr)/(costr*costr) - µr*µr
-	var pr = sr.Cfg() / Nr
+	var µr, Dr = slot.EvD(sr)
+	var pr, _, _ = slot.Efs(sr)
 	var µtr = sr.MuTF()
 	var Ctr = pr * (µtr - µr)
 
 	// bonus reels statistics (stop event on 2 scatters with probability pf)
-	var Nf = sf.N()
-	var costf = sf.Cost()
-	var µf = (sf.S() / Nf) / costf
-	var Df = (sf.Q/Nf)/(costf*costf) - µf*µf
-	var pf = sf.Cfg() / Nf
-
-	var µstop = 0.0
-	if sf.Cfg() > 0 {
-		µstop = (sf.Stf / sf.Cfg()) / costf
-	}
+	var µf, Df = slot.EvD(sf)
+	var pf, _, _ = slot.Efs(sf)
+	var µstop = sf.MuTF()
 
 	// geometric series length L ~ Geom(pf) on {1, 2, ...} including stop spin
 	var Lavg = 1.0 / pf
@@ -47,12 +37,23 @@ func Parsheet(w io.Writer, sp *slot.ScanPar, sr, sf *slot.StatSnap) (float64, fl
 	var Dstop = 0.0
 
 	var Dbon = Dstop + (pfinv/pf)*Dcont + (pfinv/(pf*pf))*µcont*µcont
-	var DX = Dr + pr*Dbon + pr*(1.0-pr)*µbon*µbon + 2.0*Ctr*µbon
+	var DX1 = Dr
+	var DX2 = pr*Dbon + pr*(1.0-pr)*µbon*µbon
+	var DX3 = 2.0 * Ctr * µbon
+	var DX = DX1 + DX2 + DX3
 
 	if sp.IsMain() {
 		fmt.Fprintf(w, "base: µ = %.8g%%, σ[base] = %.6g\n", µr*100, math.Sqrt(Dr))
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, <L> = %.5g, q = %.5g\n", 1.0/pr, Lavg, q)
 		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µf*100, EV*100)
+	}
+	if sp.IsDX() {
+		fmt.Fprintln(w)
+		fmt.Fprintf(w, "dispersion contribution by components:\n")
+		fmt.Fprintf(w, "%.5g (%.3g%%) variance of the underlying spins\n", DX1, DX1/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) bonus series variance\n", DX2, DX2/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) covariance of trigger spins\n", DX3, DX3/DX*100)
+		fmt.Fprintf(w, "%.8g (100%%) total dispersion\n", DX)
 	}
 	slot.Print_all(w, sp, sr, EV, DX)
 	if sp.IsBuy() {

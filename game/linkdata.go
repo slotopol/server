@@ -89,6 +89,7 @@ const ( // print flags for slots
 	PF_main = 1 << iota // RTP, sigma and other main information
 
 	PF_jack   // info about progressive jackpots
+	PF_dx     // dispersion contribution by components
 	PF_vi     // volatility index
 	PF_skew   // skewness and kurtosis
 	PF_ci     // bankroll and convergence index
@@ -229,6 +230,10 @@ func (sp *ScanPar) IsMain() bool {
 
 func (sp *ScanPar) IsJack() bool {
 	return sp.PF&PF_jack != 0
+}
+
+func (sp *ScanPar) IsDX() bool {
+	return sp.PF&PF_dx != 0
 }
 
 func (sp *ScanPar) IsVI() bool {

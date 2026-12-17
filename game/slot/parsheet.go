@@ -82,9 +82,13 @@ func Parsheet_simplebon(w io.Writer, sp *ScanPar, ss *StatSnap, mg []MiniGame) (
 		}
 		fmt.Fprintf(w, "RTP = %.5g + %.5g = %.8g%%\n", µ*100, µmini*100, EV*100)
 	}
-	if sp.IsVI() {
-		fmt.Fprintf(w, "DX = %.5g(%.3g%%) + %.5g(%.3g%%) + %.5g(%.3g%%) = %.8g\n",
-			D, D/DX*100, Dmini, Dmini/DX*100, 2*Cxy, 2*Cxy/DX*100, DX)
+	if sp.IsDX() {
+		fmt.Fprintln(w)
+		fmt.Fprintf(w, "dispersion contribution by components:\n")
+		fmt.Fprintf(w, "%.5g (%.3g%%) variance of the spins\n", D, D/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) mini-game variance per spin\n", Dmini, Dmini/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) covariance between reel wins and mini-games\n", 2*Cxy, 2*Cxy/DX*100)
+		fmt.Fprintf(w, "%.8g (100%%) total dispersion\n", DX)
 	}
 	Print_all(w, sp, ss, EV, DX)
 	return EV, DX
@@ -122,9 +126,13 @@ func Parsheet_singlereelrecur(w io.Writer, sp *ScanPar, s MathSimulator, m float
 			fmt.Fprintf(w, "RTP = %.5g*(1 + %.5g) = %.8g%%\n", µ*100, q, EV*100)
 		}
 	}
-	if sp.IsVI() {
-		fmt.Fprintf(w, "DX = %.5g(%.3g%%) + %.5g(%.3g%%) + %.5g(%.3g%%) = %.8g\n",
-			DX1, DX1/DX*100, DX2, DX2/DX*100, DX3, DX3/DX*100, DX)
+	if sp.IsDX() {
+		fmt.Fprintln(w)
+		fmt.Fprintf(w, "dispersion contribution by components:\n")
+		fmt.Fprintf(w, "%.5g (%.3g%%) primary contribution of the reels\n", DX1, DX1/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) contribution of run-length variation\n", DX2, DX2/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) covariance contribution of the trigger\n", DX3, DX3/DX*100)
+		fmt.Fprintf(w, "%.8g (100%%) total dispersion\n", DX)
 	}
 	Print_all(w, sp, s, EV, DX)
 	Print_bonusbuy(w, sp, s, EV, m, µ, EK)
@@ -208,9 +216,13 @@ func Parsheet_singlereelrecurbon(w io.Writer, sp *ScanPar, s MathSimulator, m fl
 			fmt.Fprintf(w, "RTP = (%.5g + %.5g)*(1 + %.5g) = %.8g%%\n", µ*100, µmini*100, q, EV*100)
 		}
 	}
-	if sp.IsVI() {
-		fmt.Fprintf(w, "DX = %.5g(%.3g%%) + %.5g(%.3g%%) + %.5g(%.3g%%) = %.8g\n",
-			DX1, DX1/DX*100, DX2, DX2/DX*100, DX3, DX3/DX*100, DX)
+	if sp.IsDX() {
+		fmt.Fprintln(w)
+		fmt.Fprintf(w, "dispersion contribution by components:\n")
+		fmt.Fprintf(w, "%.5g (%.3g%%) primary contribution of the reels\n", DX1, DX1/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) contribution of run-length variation\n", DX2, DX2/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) covariance contribution of the trigger\n", DX3, DX3/DX*100)
+		fmt.Fprintf(w, "%.8g (100%%) total dispersion\n", DX)
 	}
 	Print_all(w, sp, s, EV, DX)
 	Print_bonusbuy(w, sp, s, EV, m, µ, EK)
@@ -256,9 +268,14 @@ func Parsheet_dualreelrecur(w io.Writer, sp *ScanPar, sr, sf MathSimulator) (flo
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, <L> = %.5g, q = %.5g\n", 1/pr, Leffr, q)
 		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µf*100, EV*100)
 	}
-	if sp.IsVI() {
-		fmt.Fprintf(w, "DX = %.5g(%.3g%%) + %.5g(%.3g%%) + %.5g(%.3g%%) + %.5g(%.3g%%) = %.8g\n",
-			DX1, DX1/DX*100, DX2, DX2/DX*100, DX3, DX3/DX*100, DX4, DX4/DX*100, DX)
+	if sp.IsDX() {
+		fmt.Fprintln(w)
+		fmt.Fprintf(w, "dispersion contribution by components:\n")
+		fmt.Fprintf(w, "%.5g (%.3g%%) variance of the underlying spins\n", DX1, DX1/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) payout variance within free spins\n", DX2, DX2/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) variance of total free spin series length\n", DX3, DX3/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) covariance of trigger and re-trigger spins\n", DX4, DX4/DX*100)
+		fmt.Fprintf(w, "%.8g (100%%) total dispersion\n", DX)
 	}
 	Print_all(w, sp, sr, EV, DX)
 	Print_bonusbuy(w, sp, sr, EV, 1, µf, EKf)
@@ -377,9 +394,14 @@ func Parsheet_dualreelrecurbon(w io.Writer, sp *ScanPar, sr, sf MathSimulator, m
 		}
 		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µf*100, EV*100)
 	}
-	if sp.IsVI() {
-		fmt.Fprintf(w, "DX = %.5g(%.3g%%) + %.5g(%.3g%%) + %.5g(%.3g%%) + %.5g(%.3g%%) = %.8g\n",
-			DX1, DX1/DX*100, DX2, DX2/DX*100, DX3, DX3/DX*100, DX4, DX4/DX*100, DX)
+	if sp.IsDX() {
+		fmt.Fprintln(w)
+		fmt.Fprintf(w, "dispersion contribution by components:\n")
+		fmt.Fprintf(w, "%.5g (%.3g%%) variance of the underlying spins\n", DX1, DX1/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) payout variance within free spins\n", DX2, DX2/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) variance of total free spin series length\n", DX3, DX3/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) covariance of trigger and re-trigger spins\n", DX4, DX4/DX*100)
+		fmt.Fprintf(w, "%.8g (100%%) total dispersion\n", DX)
 	}
 	Print_all(w, sp, sr, EV, DX)
 	Print_bonusbuy(w, sp, sr, EV, 1, µf, EKf)
@@ -446,9 +468,15 @@ func Parsheet_dualreelonce(w io.Writer, sp *ScanPar, sr, sf MathSimulator, Lr, L
 		fmt.Fprintf(w, "Pb = %.6g, Pre = %.6g, E[Lex] = %.5g\n", pf, Pre, Lf*Pre)
 		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µf*100, EV*100)
 	}
-	if sp.IsVI() {
-		fmt.Fprintf(w, "DX = %.5g(%.3g%%) + %.5g(%.3g%%) + %.5g(%.3g%%) + %.5g(%.3g%%) + %.5g(%.3g%%) = %.8g\n",
-			DX1, DX1/DX*100, DX2, DX2/DX*100, DX3, DX3/DX*100, DX4, DX4/DX*100, DX5, DX5/DX*100, DX)
+	if sp.IsDX() {
+		fmt.Fprintln(w)
+		fmt.Fprintf(w, "dispersion contribution by components:\n")
+		fmt.Fprintf(w, "%.5g (%.3g%%) variance of the underlying spins\n", DX1, DX1/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) payout variance within free spins\n", DX2, DX2/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) variance of the bonus feature\n", DX3, DX3/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) covariance between regular and bonus\n", DX4, DX4/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) covariance within the bonus feature\n", DX5, DX5/DX*100)
+		fmt.Fprintf(w, "%.8g (100%%) total dispersion\n", DX)
 	}
 	Print_all(w, sp, sr, EV, DX)
 	Print_bonusbuy(w, sp, sr, EV, 1, µf, EKf)

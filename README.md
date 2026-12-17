@@ -150,7 +150,12 @@ reels lengths [34, 37, 35, 36, 32], total reshuffles 50722560
 base: µ = 90.41822%, σ[base] = 5.72795
 free: HRfg = 1/564.49, <L> = 10, q = 0.018035
 RTP = 90.418*(1 + 0.018035*3) = 95.310212%
-DX = 38.135(96.5%) + 1.3728(3.48%) + -0.0035427(-0.00897%) = 39.504032
+
+dispersion contribution by components:
+38.135 (96.5%) primary contribution of the reels
+1.3728 (3.48%) contribution of run-length variation
+-0.0035427 (-0.00897%) covariance contribution of the trigger
+39.504032 (100%) total dispersion
 σ = 6.28522, CV = 6.59449, VI[95%] = 12.3188 (Medium-High)
 
 skewness and kurtosis:
@@ -231,7 +236,7 @@ Here output means:
 
 * `RTP` and `σ` - final key parameters of reels.
 
-* `DX` is decomposition of the final variance into components. Here is: `38.135(96.5%)` - contribution of reels variance; `1.3728(3.48%)` - contribution of the free games streak length variance; `-0.0035427(-0.00897%)` - contribution of the trigger-spin covariance. In this game, scatters do not offer a cash payout of their own, and their appearance "displaces" line payouts, which results in a small negative adjustment.
+* `dispersion contribution` is decomposition of the final variance into components. Here is: `38.135 (96.5%)` - contribution of reels variance; `1.3728 (3.48%)` - contribution of the free games streak length variance; `-0.0035427 (-0.00897%)` - contribution of the trigger-spin covariance. In this game, scatters do not offer a cash payout of their own, and their appearance "displaces" line payouts, which results in a small negative adjustment.
 
 * `HRfg` = $C_{fg} / N$ is free games hit rate, shows mathematical expectation of hit that starts series of free spins. Means how many spins to wait before free games hit.
 

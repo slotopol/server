@@ -60,9 +60,7 @@ func (ss *Stat) RM4() float64 {
 
 // custom parsheet
 func Parsheet(w io.Writer, sp *slot.ScanPar, s *Stat) (float64, float64) {
-	var N, cost = s.N(), s.Cost()
-	var µx = s.S() / (N * cost)
-	var Dx = s.Q/(N*cost*cost) - µx*µx
+	var µx, Dx = slot.EvD(s.StatSnap)
 	var EV, DX = slot.EvD(s)
 	if sp.IsMain() {
 		fmt.Fprintf(w, "mult: µm = %.6g, σm = %.6g\n", Em, math.Sqrt(Dm))

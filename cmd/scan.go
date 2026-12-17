@@ -79,6 +79,7 @@ func SetupParSheet(pf *pflag.FlagSet, sp *game.ScanPar, gi *game.GameInfo) (err 
 	var pfm = map[string]uint{
 		"main":   game.PF_main,
 		"jack":   game.PF_jack,
+		"dx":     game.PF_dx,
 		"vi":     game.PF_vi,
 		"skew":   game.PF_skew,
 		"ci":     game.PF_ci,
@@ -194,7 +195,8 @@ func init() {
 	f.Float64P("prec", "p", 0, "precision of result for Monte Carlo method, in percents")
 	// print flags
 	f.Bool("main", true, "print RTP, sigma and other main information")
-	f.Bool("jack", true, "print info about progressive jackpots")
+	f.Bool("jack", false, "print info about progressive jackpots")
+	f.Bool("dx", false, "print dispersion contribution by components")
 	f.Bool("vi", true, "print volatility index")
 	f.Bool("skew", false, "print skewness and kurtosis")
 	f.Bool("ci", false, "print bankroll and convergence index")

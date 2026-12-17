@@ -134,11 +134,11 @@ func setupw() {
 }
 
 // custom parsheet
-func Parsheet(w io.Writer, sp *slot.ScanPar, sr *slot.StatSnap, sf []*slot.StatSnap) (float64, float64) {
+func Parsheet(w io.Writer, sp *slot.ScanPar, sr slot.MathSimulator, sf []slot.MathSimulator) (float64, float64) {
 	const Lr, Lf = 10.0, 10.0
 	// regular reels parameters
 	var µr, Dr = slot.EvD(sr)
-	var pr = sr.Cfg() / sr.N()
+	var pr, _, _ = slot.Efs(sr)
 	var HRfg = pr
 	var µtr = sr.MuTF()
 	var Ctr = pr * (µtr - µr)
@@ -149,17 +149,13 @@ func Parsheet(w io.Writer, sp *slot.ScanPar, sr *slot.StatSnap, sf []*slot.StatS
 		if s == nil {
 			continue
 		}
-		var cost, Ni, Cfgi = s.Cost(), s.N(), s.Cfg()
-		var µfi = s.S() / Ni / cost
+		var µfi = s.RM1()
 		µfg += wi[i] * µfi
-		var pfi = Cfgi / Ni
+		var pfi, _, _ = slot.Efs(s)
 		pf += wi[i] * pfi
-		var µtfi float64
-		if Cfgi > 0 {
-			µtfi = s.Stf / Cfgi / cost
-		}
+		var µtfi = s.MuTF()
 		µtfSum += wi[i] * pfi * µtfi
-		Dfg += wi[i] * s.Q / Ni / cost / cost
+		Dfg += wi[i] * s.RM2()
 	}
 	var µtf float64
 	if pf > 0 {
@@ -167,6 +163,7 @@ func Parsheet(w io.Writer, sp *slot.ScanPar, sr *slot.StatSnap, sf []*slot.StatS
 	}
 	Dfg -= µfg * µfg
 	var Ctf = pf * (µtf - µfg)
+
 	// aggregate parameters
 	var Lt = Lr / (1 - Lf*pf)
 	var EK = Lt * pf
@@ -176,11 +173,23 @@ func Parsheet(w io.Writer, sp *slot.ScanPar, sr *slot.StatSnap, sf []*slot.StatS
 	var Dbf = (Dfg + pf*(1-pf)*µsf*µsf + 2*Ctf*µsf) / (1 - Lf*pf)
 	var µbon = Lt * µfg
 	var Dbon = Lr * Dbf
-	var DX = Dr + pr*Dbon + pr*(1-pr)*µbon*µbon + 2*Ctr*µbon
+	var DX1 = Dr
+	var DX2 = pr*Dbon + pr*(1-pr)*µbon*µbon
+	var DX3 = 2 * Ctr * µbon
+	var DX = DX1 + DX2 + DX3
+
 	if sp.IsMain() {
 		fmt.Fprintf(w, "base: µ = %.8g%%, σ[base] = %.6g\n", µr*100, math.Sqrt(Dr))
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, E[K] = %.5g, q = %.5g\n", 1/HRfg, EK, q)
 		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µfg*100, EV*100)
+	}
+	if sp.IsDX() {
+		fmt.Fprintln(w)
+		fmt.Fprintf(w, "dispersion contribution by components:\n")
+		fmt.Fprintf(w, "%.5g (%.3g%%) variance of the underlying spins\n", DX1, DX1/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) bonus series variance\n", DX2, DX2/DX*100)
+		fmt.Fprintf(w, "%.5g (%.3g%%) covariance of trigger spins\n", DX3, DX3/DX*100)
+		fmt.Fprintf(w, "%.8g (100%%) total dispersion\n", DX)
 	}
 	slot.Print_all(w, sp, sr, EV, DX)
 	if sp.IsBuy() {
@@ -198,7 +207,7 @@ func Parsheet(w io.Writer, sp *slot.ScanPar, sr *slot.StatSnap, sf []*slot.StatS
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	setupw()
 	var stage int
-	var sf = make([]*slot.StatSnap, sn)
+	var sf = make([]slot.MathSimulator, sn)
 	var es slot.Sym
 	for es = 2; es <= sn; es++ {
 		stage++
