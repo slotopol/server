@@ -24,6 +24,7 @@
 '40 Fruitata Wins' CT Interactive 5x4 videoslot
 '40 Hell's Cherries' CT Interactive 5x4 videoslot
 '40 Mega Slot' CT Interactive 5x4 videoslot
+'40 Mega Star' CT Interactive 5x4 videoslot
 '40 Roosters' CT Interactive 5x4 videoslot
 '40 Shining Coins' CT Interactive 5x4 videoslot
 '40 Shining jewels' CT Interactive 5x4 videoslot
@@ -204,6 +205,7 @@
 'Jade Heaven' CT Interactive 5x3 videoslot
 'Jaguar Moon' Novomatic 5x3 videoslot
 'Jaguar Warrior' CT Interactive 5x3 videoslot
+'Jelly Sevens' CT Interactive 5x3 videoslot
 'Jewels' Novomatic 5x3 videoslot
 'Jewels 4 All' Novomatic 5x3 videoslot
 'Joker Dolphin' Novomatic 5x3 videoslot
@@ -356,11 +358,11 @@
 'Wonder 7's' CT Interactive 5x3 videoslot
 'Zeus' AGT 4x4 videoslot
 
-total: 353 games, 179 algorithms, 11 providers
+total: 355 games, 180 algorithms, 11 providers
 AGT: 65 games
 Aristocrat: 6 games
 BetSoft: 3 games
-CT Interactive: 149 games
+CT Interactive: 151 games
 IGT: 5 games
 Megajack: 4 games
 NetEnt: 22 games

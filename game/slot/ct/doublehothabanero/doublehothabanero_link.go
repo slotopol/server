@@ -15,6 +15,7 @@ var data []byte
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
 		{Prov: "CT Interactive", Name: "Double Hot Habanero", LNum: 5, Date: game.Date(2019, 3, 11)}, // see: https://www.slotsmate.com/software/ct-interactive/double-hot-habanero
+		{Prov: "CT Interactive", Name: "Jelly Sevens", LNum: 5, Date: game.Date(2026, 10, 7)},        // see: https://www.livebet.com/casino/slots/ct-interactive/jelly-sevens
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

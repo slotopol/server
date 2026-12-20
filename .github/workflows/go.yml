@@ -24,22 +24,22 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-    - name: Checkout
-      uses: actions/checkout@v7
-      with:
-        ref: ${{ github.event.inputs.commit_sha || github.sha }} 
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.inputs.commit_sha || github.sha }} 
 
-    - name: Set up Go
-      uses: actions/setup-go@v7
-      with:
-        go-version-file: go.mod
-        check-latest: true
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          check-latest: true
 
-    - name: Download dependencies
-      run: go mod download
+      - name: Download dependencies
+        run: go mod download
 
-    - name: Run tests
-      run: go test -v ./util ./api
+      - name: Run tests
+        run: go test -v ./util ./api
 
-    - name: Build binary
-      run: go build -v -trimpath -ldflags="-s -w" .
+      - name: Build binary
+        run: go build -v -trimpath -ldflags="-s -w" .

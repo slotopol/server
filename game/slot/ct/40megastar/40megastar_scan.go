@@ -1,0 +1,19 @@
+package megastar
+
+import (
+	"context"
+	"io"
+
+	"github.com/slotopol/server/game/slot"
+)
+
+func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
+	var g = NewGame(sp.Sel)
+	var s = slot.NewSnapFlat(sn, 5).SetCost(g.Cost())
+
+	var calc = func(w io.Writer) (float64, float64) {
+		return slot.Parsheet_simple(w, sp, s)
+	}
+
+	return slot.ScanReels(ctx, sp, s, g, calc)
+}
