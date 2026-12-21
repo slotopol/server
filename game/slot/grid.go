@@ -20,6 +20,7 @@ var (
 // (1 ,1) symbol is on left top corner.
 type Grider interface {
 	Dim() (Pos, Pos)                   // returns grid dimensions
+	Strike(wins Wins)                  // strike win symbols on the grid
 	SetCol(x Pos, reel []Sym, pos int) // setup column on grid with given reel at given position
 	SpinReels(rng *Rand, reels Reelx)  // fill the grid with random hits on those reels
 	At(x, y Pos) Sym                   // returns symbol at position (x, y), starts from (1, 1)
@@ -38,6 +39,7 @@ type Bigger interface {
 type Gridx struct {
 	sx, sy Pos
 	data   [GridSize]Sym
+	hits   [GridSize]Sym
 }
 
 // Declare conformity with Grider interface.
@@ -56,6 +58,16 @@ func (s *Gridx) SetDim(sx, sy Pos) {
 
 func (s *Gridx) Dim() (Pos, Pos) {
 	return s.sx, s.sy
+}
+
+func (s *Gridx) Strike(wins Wins) {
+	clear(s.hits[:])
+	for _, wi := range wins {
+		for i := 0; wi.XY[i][0] > 0; i++ {
+			var x, y = wi.XY[i][0] - 1, wi.XY[i][1] - 1
+			s.hits[x*s.sy+y]++
+		}
+	}
 }
 
 func (s *Gridx) At(x, y Pos) Sym {
@@ -162,6 +174,7 @@ func (s *Gridx) UnmarshalJSON(b []byte) (err error) {
 // Grid for 3x3 slots.
 type Grid3x3 struct {
 	Grid [3][3]Sym `json:"grid" yaml:"grid,flow" xml:"grid"`
+	Hits [3][3]Sym `json:"hits" yaml:"hits,flow" xml:"hits"`
 }
 
 // Declare conformity with Grider interface.
@@ -169,6 +182,15 @@ var _ Grider = (*Grid3x3)(nil)
 
 func (s *Grid3x3) Dim() (Pos, Pos) {
 	return 3, 3
+}
+
+func (s *Grid3x3) Strike(wins Wins) {
+	clear(s.Hits[:])
+	for _, wi := range wins {
+		for i := 0; wi.XY[i][0] > 0; i++ {
+			s.Hits[wi.XY[i][0]-1][wi.XY[i][1]-1]++
+		}
+	}
 }
 
 func (s *Grid3x3) At(x, y Pos) Sym {
@@ -221,6 +243,7 @@ func (s *Grid3x3) SymPos(sym Sym) (c Hitx) {
 // Grid for 4x4 slots.
 type Grid4x4 struct {
 	Grid [4][4]Sym `json:"grid" yaml:"grid,flow" xml:"grid"`
+	Hits [4][4]Sym `json:"hits" yaml:"hits,flow" xml:"hits"`
 }
 
 // Declare conformity with Grider interface.
@@ -228,6 +251,15 @@ var _ Grider = (*Grid4x4)(nil)
 
 func (s *Grid4x4) Dim() (Pos, Pos) {
 	return 4, 4
+}
+
+func (s *Grid4x4) Strike(wins Wins) {
+	clear(s.Hits[:])
+	for _, wi := range wins {
+		for i := 0; wi.XY[i][0] > 0; i++ {
+			s.Hits[wi.XY[i][0]-1][wi.XY[i][1]-1]++
+		}
+	}
 }
 
 func (s *Grid4x4) At(x, y Pos) Sym {
@@ -280,6 +312,7 @@ func (s *Grid4x4) SymPos(sym Sym) (c Hitx) {
 // Grid for 5x3 slots.
 type Grid5x3 struct {
 	Grid [5][3]Sym `json:"grid" yaml:"grid,flow" xml:"grid"`
+	Hits [5][3]Sym `json:"hits" yaml:"hits,flow" xml:"hits"`
 }
 
 // Declare conformity with Grider & Bigger interface.
@@ -288,6 +321,15 @@ var _ Bigger = (*Grid5x3)(nil)
 
 func (s *Grid5x3) Dim() (Pos, Pos) {
 	return 5, 3
+}
+
+func (s *Grid5x3) Strike(wins Wins) {
+	clear(s.Hits[:])
+	for _, wi := range wins {
+		for i := 0; wi.XY[i][0] > 0; i++ {
+			s.Hits[wi.XY[i][0]-1][wi.XY[i][1]-1]++
+		}
+	}
 }
 
 func (s *Grid5x3) At(x, y Pos) Sym {
@@ -421,6 +463,7 @@ func (s *Grid5x3) SymPosL2(n Pos, sym1, sym2 Sym) (c Hitx) {
 // Grid for 5x4 slots.
 type Grid5x4 struct {
 	Grid [5][4]Sym `json:"grid" yaml:"grid,flow" xml:"grid"`
+	Hits [5][4]Sym `json:"hits" yaml:"hits,flow" xml:"hits"`
 }
 
 // Declare conformity with Grider interface.
@@ -428,6 +471,15 @@ var _ Grider = (*Grid5x4)(nil)
 
 func (s *Grid5x4) Dim() (Pos, Pos) {
 	return 5, 4
+}
+
+func (s *Grid5x4) Strike(wins Wins) {
+	clear(s.Hits[:])
+	for _, wi := range wins {
+		for i := 0; wi.XY[i][0] > 0; i++ {
+			s.Hits[wi.XY[i][0]-1][wi.XY[i][1]-1]++
+		}
+	}
 }
 
 func (s *Grid5x4) At(x, y Pos) Sym {
@@ -535,6 +587,7 @@ func (s *Grid5x4) SymPosL2(n Pos, sym1, sym2 Sym) (c Hitx) {
 // Grid for 6x3 slots.
 type Grid6x3 struct {
 	Grid [6][3]Sym `json:"grid" yaml:"grid,flow" xml:"grid"`
+	Hits [6][3]Sym `json:"hits" yaml:"hits,flow" xml:"hits"`
 }
 
 // Declare conformity with Grider interface.
@@ -542,6 +595,15 @@ var _ Grider = (*Grid6x3)(nil)
 
 func (s *Grid6x3) Dim() (Pos, Pos) {
 	return 6, 3
+}
+
+func (s *Grid6x3) Strike(wins Wins) {
+	clear(s.Hits[:])
+	for _, wi := range wins {
+		for i := 0; wi.XY[i][0] > 0; i++ {
+			s.Hits[wi.XY[i][0]-1][wi.XY[i][1]-1]++
+		}
+	}
 }
 
 func (s *Grid6x3) At(x, y Pos) Sym {
@@ -594,6 +656,7 @@ func (s *Grid6x3) SymPos(sym Sym) (c Hitx) {
 // Grid for 6x4 slots.
 type Grid6x4 struct {
 	Grid [6][4]Sym `json:"grid" yaml:"grid,flow" xml:"grid"`
+	Hits [6][4]Sym `json:"hits" yaml:"hits,flow" xml:"hits"`
 }
 
 // Declare conformity with Grider interface.
@@ -601,6 +664,15 @@ var _ Grider = (*Grid6x4)(nil)
 
 func (s *Grid6x4) Dim() (Pos, Pos) {
 	return 6, 4
+}
+
+func (s *Grid6x4) Strike(wins Wins) {
+	clear(s.Hits[:])
+	for _, wi := range wins {
+		for i := 0; wi.XY[i][0] > 0; i++ {
+			s.Hits[wi.XY[i][0]-1][wi.XY[i][1]-1]++
+		}
+	}
 }
 
 func (s *Grid6x4) At(x, y Pos) Sym {

@@ -483,7 +483,7 @@ func (ss *StatSnap) Ncm() int {
 }
 
 // Simulate performs spin simulation, calculates results, update statistics.
-func (ss *StatSnap) Simulate(g SlotGame, wins *Wins, mrtp float64) {
+func (ss *StatSnap) Simulate(g SlotGeneric, wins *Wins, mrtp float64) {
 	var pay float64
 	var tf, tb int
 	if len(ss.A) == 1 {
@@ -506,7 +506,7 @@ func (ss *StatSnap) Simulate(g SlotGame, wins *Wins, mrtp float64) {
 			pay += p
 			tf += f
 			tb += b
-			gc.Strike((*wins)[wp:])
+			g.Strike((*wins)[wp:])
 			if len(*wins) == wp {
 				break
 			}

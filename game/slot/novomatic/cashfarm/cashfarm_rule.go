@@ -157,11 +157,6 @@ func (g *Game) Prepare(rng *slot.Rand) {
 	g.UntoFall()
 }
 
-func (g *Game) Apply(wins slot.Wins) {
-	g.Slotx.Apply(wins)
-	g.Strike(wins)
-}
-
 func (g *Game) SetSel(sel int) error {
 	return slot.ErrNoFeature
 }

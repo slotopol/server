@@ -3,7 +3,6 @@ package slot
 type Cascade interface {
 	UntoFall()            // set fall number before scanner call
 	PushFall(reels Reelx) // fill grid on fall in avalanche chain
-	Strike(wins Wins)     // strike win symbols on the grid
 }
 
 // Remark: On cascading slots, the reels must not to match, otherwise,
@@ -17,8 +16,7 @@ type SlotCascade interface {
 
 type Cascade5x3 struct {
 	Grid5x3 `yaml:",inline"`
-	Hits    [5][3]Pos `json:"hits" yaml:"hits,flow" xml:"hits"` // hits to fall down
-	Seed    [5]int    `json:"seed" yaml:"seed,flow" xml:"seed"` // reels positions
+	Seed    [5]int `json:"seed" yaml:"seed,flow" xml:"seed"` // reels positions
 	// cascade fall number, base roll has CFN = 0, first fall has CFN = 1
 	CFN int `json:"cfn,omitempty" yaml:"cfn,omitempty" xml:"cfn,omitempty"`
 }
@@ -88,19 +86,9 @@ func (s *Cascade5x3) UntoFall() {
 	}
 }
 
-func (s *Cascade5x3) Strike(wins Wins) {
-	clear(s.Hits[:])
-	for _, wi := range wins {
-		for i := 0; wi.XY[i][0] > 0; i++ {
-			s.Hits[wi.XY[i][0]-1][wi.XY[i][1]-1]++
-		}
-	}
-}
-
 type Cascade5x4 struct {
 	Grid5x4 `yaml:",inline"`
-	Hits    [5][4]Pos `json:"hits" yaml:"hits,flow" xml:"hits"` // hits to fall down
-	Seed    [5]int    `json:"seed" yaml:"seed,flow" xml:"seed"` // reels positions
+	Seed    [5]int `json:"seed" yaml:"seed,flow" xml:"seed"` // reels positions
 	// cascade fall number
 	CFN int `json:"cfn,omitempty" yaml:"cfn,omitempty" xml:"cfn,omitempty"`
 }
@@ -167,14 +155,5 @@ func (s *Cascade5x4) UntoFall() {
 		s.CFN++
 	} else {
 		s.CFN = 0
-	}
-}
-
-func (s *Cascade5x4) Strike(wins Wins) {
-	clear(s.Hits[:])
-	for _, wi := range wins {
-		for i := 0; wi.XY[i][0] > 0; i++ {
-			s.Hits[wi.XY[i][0]-1][wi.XY[i][1]-1]++
-		}
 	}
 }

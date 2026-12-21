@@ -373,6 +373,7 @@ func ApiSlotSpin(c *gin.Context) {
 	club.AddCash(debit, jprent-jack, 0)
 	props.Wallet += gain - cost
 	game.Apply(wins)
+	game.Strike(wins) // lets modify wins by 'apply' before strike
 
 	// write spin result to log and get spin ID
 	var slid = core.SpinCounter.Inc()

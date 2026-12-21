@@ -41,7 +41,7 @@ func (s *Stat) Add(as slot.Simulator) {
 	s.StatSnap.Add(op.StatSnap)
 }
 
-func (s *Stat) Simulate(g slot.SlotGame, wins *slot.Wins, mrtp float64) {
+func (s *Stat) Simulate(g slot.SlotGeneric, wins *slot.Wins, mrtp float64) {
 	var jj = g.(*Game)
 	var sym = jj.At(s.x, s.y)
 	jj.SetSym(s.x, s.y, wild)

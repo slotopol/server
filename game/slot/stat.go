@@ -20,7 +20,7 @@ type Simulator interface {
 	Add(s Simulator)
 	// Returns free games hit rate, expectation of initial freespins,
 	// second moment of initial freespins calculated by dedicated counters.
-	Simulate(SlotGame, *Wins, float64)
+	Simulate(SlotGeneric, *Wins, float64)
 
 	MathSimulator
 }
