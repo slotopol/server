@@ -314,6 +314,7 @@
 'Sushi Bar' BetSoft 5x3 videoslot
 'Tesla' AGT 5x3 videoslot
 'The Great Cabaret' CT Interactive 5x3 videoslot
+'The Great Sevens' CT Interactive 5x3 videoslot
 'The Leprechaun' AGT 5x3 videoslot
 'The Magic Goblet' CT Interactive 5x3 cluster videoslot
 'The Mighty Aztecs' CT Interactive 5x3 videoslot
@@ -328,6 +329,7 @@
 'Tibetan Song' CT Interactive 5x3 videoslot
 'Tiki Wonders' NetEnt 5x3 videoslot
 'Time Machine II' AGT 5x3 videoslot
+'TransilWinia' CT Interactive 5x3 cascade videoslot
 'Treasure Chase' CT Interactive 5x3 cascade videoslot
 'Treasure Hill' CT Interactive 5x4 videoslot
 'Treasure Kingdom' CT Interactive 5x3 videoslot
@@ -358,11 +360,11 @@
 'Wonder 7's' CT Interactive 5x3 videoslot
 'Zeus' AGT 4x4 videoslot
 
-total: 355 games, 180 algorithms, 11 providers
+total: 357 games, 181 algorithms, 11 providers
 AGT: 65 games
 Aristocrat: 6 games
 BetSoft: 3 games
-CT Interactive: 151 games
+CT Interactive: 153 games
 IGT: 5 games
 Megajack: 4 games
 NetEnt: 22 games
