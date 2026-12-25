@@ -22,7 +22,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-15]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -39,7 +39,7 @@ jobs:
         run: go mod download
 
       - name: Run tests
-        run: go test -v ./util ./api
+        run: go test -v -timeout 10m ./util ./api
 
       - name: Build binary
         run: go build -v -trimpath -ldflags="-s -w" .

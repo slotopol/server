@@ -151,6 +151,7 @@ type (
 		MRTP   float64 // master RTP
 		Sel    int     // number of selected bet lines
 		PF     uint    // print flags
+		Cache  bool    // use precalculated raw snaps
 	}
 
 	Scanner func(context.Context, *ScanPar) (float64, float64)

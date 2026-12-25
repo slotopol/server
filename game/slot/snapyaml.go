@@ -229,12 +229,12 @@ func (ss StatSnap) MarshalYAML() (any, error) {
 
 	if ss.Q > 0 {
 		addPair("Q", 0, numNode(ss.Q))
+		addPair("S3", 0, numNode(ss.S3))
+		addPair("S4", 0, numNode(ss.S4))
 	}
-
 	if ss.Stf > 0 {
 		addPair("Stf", 0, numNode(ss.Stf))
 	}
-
 	if ss.Stb > 0 {
 		addPair("Stb", 0, numNode(ss.Stb))
 	}

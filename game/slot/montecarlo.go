@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"math"
-	"os"
 	"sync"
 	"time"
 
@@ -17,13 +16,10 @@ const lolim = 1e6 // lower limit, let some space to get approximate sigma
 
 // Function to report about progress of Monte Carlo calculation
 func ReporterMC(ctx context.Context, snapch []chan Simulator,
-	sp *ScanPar, ss Simulator, g SlotGeneric, calc CalcFunc) {
+	sp *ScanPar, ss Simulator, calc CalcFunc) {
 	const stepdur = 1000 * time.Millisecond
 	var t0 = time.Now()
 	var steps = time.Tick(stepdur)
-	if sel := g.GetSel(); sel > 0 {
-		fmt.Printf("selected %d lines\n", sel)
-	}
 	fmt.Printf("calculation started...\r")
 	var (
 		dur   time.Duration
@@ -92,11 +88,6 @@ func ReporterMC(ctx context.Context, snapch []chan Simulator,
 	// report results
 	fmt.Printf("completed %.5g%% (%d), time spent %v, precision Δ[%.4g%%] = %.4g%%                \n",
 		N/total*100, int(N), dur, sp.Conf*100, ΔRTP*100)
-	var reels = g.GetReels(sp.MRTP)
-	var _, sy = g.Dim()
-	fmt.Println()
-	fmt.Printf("reels lengths %s, total reshuffles %d\n", reels.String(sy), reels.Reshuffles(sy))
-	calc(os.Stdout)
 }
 
 func WorkerMC(ctx context.Context, outch chan Simulator, rng *prng.Rand, tn uint64,
@@ -154,7 +145,7 @@ func MonteCarlo(ctx context.Context, sp *ScanPar, ss Simulator, mgame SlotGeneri
 			var ctxrep, cancel = context.WithCancel(ctx)
 			defer cancel()
 			wg2.Go(func() {
-				ReporterMC(ctxrep, snapch, sp, ss, mgame, calc)
+				ReporterMC(ctxrep, snapch, sp, ss, calc)
 			})
 		}
 		for _, ch := range snapch {

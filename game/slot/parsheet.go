@@ -465,7 +465,7 @@ func Parsheet_dualreelonce(w io.Writer, sp *ScanPar, sr, sf MathSimulator, Lr, L
 	if sp.IsMain() {
 		fmt.Fprintf(w, "base: µ = %.8g%%, σ[base] = %.6g\n", µr*100, math.Sqrt(Dr))
 		fmt.Fprintf(w, "free: HRfg = 1/%.5g, <L> = %.5g, q = %.5g\n", 1/pr, Lmr, q)
-		fmt.Fprintf(w, "Pb = %.6g, Pre = %.6g, E[Lex] = %.5g\n", pf, Pre, Lf*Pre)
+		fmt.Fprintf(w, "Pb = %.6g, Pre = 1/%.6g, E[Lex] = %.5g\n", pf, 1/Pre, Lf*Pre)
 		fmt.Fprintf(w, "RTP = %.5g(r) + %.5g*%.5g(b) = %.8g%%\n", µr*100, q, µf*100, EV*100)
 	}
 	if sp.IsDX() {

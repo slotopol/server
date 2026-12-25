@@ -76,6 +76,12 @@ func SetupParSheet(pf *pflag.FlagSet, sp *game.ScanPar, gi *game.GameInfo) (err 
 	}
 	sp.Prec = p / 100
 
+	var cache bool
+	if cache, err = pf.GetBool("cache"); err != nil {
+		return
+	}
+	sp.Cache = cache
+
 	var pfm = map[string]uint{
 		"main":   game.PF_main,
 		"jack":   game.PF_jack,
@@ -193,6 +199,7 @@ func init() {
 	f.Float64("conf", 95, "confidence probability, in percents")
 	f.Uint64P("total", "n", 10, "Monte Carlo method iterations number, in millions")
 	f.Float64P("prec", "p", 0, "precision of result for Monte Carlo method, in percents")
+	f.Bool("cache", false, "use precalculated raw snaps")
 	// print flags
 	f.Bool("main", true, "print RTP, sigma and other main information")
 	f.Bool("jack", false, "print info about progressive jackpots")

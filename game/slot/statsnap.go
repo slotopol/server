@@ -195,7 +195,7 @@ type StatSnap struct {
 	// Raw moments of the 1st, 2nd, 3rd and 4th orders
 	Q   float64 `yaml:"Q"`             // Σ(pay * pay)
 	S3  float64 `yaml:"S3"`            // Σ(pay * pay * pay)
-	S4  float64 `yaml:"S3"`            // Σ(pay * pay * pay * pay)
+	S4  float64 `yaml:"S4"`            // Σ(pay * pay * pay * pay)
 	Stf float64 `yaml:"Stf,omitempty"` // for triggered freegames spins, ∑(pay * length)
 	Stb float64 `yaml:"Stb,omitempty"` // for triggered bonus spins, ∑(pays)
 	// Distribution histogram

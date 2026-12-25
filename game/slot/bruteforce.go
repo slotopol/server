@@ -4,20 +4,16 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"os"
 	"sync"
 	"time"
 )
 
 // Function to report about progress of calculation by brute force
 func ReporterBF(ctx context.Context, snapch []chan Simulator,
-	sp *ScanPar, ss Simulator, g SlotGeneric, calc CalcFunc) {
+	sp *ScanPar, ss Simulator, calc CalcFunc) {
 	var t0 = time.Now()
 	const stepdur = 1000 * time.Millisecond
 	var steps = time.Tick(stepdur)
-	if sel := g.GetSel(); sel > 0 {
-		fmt.Printf("selected %d lines\n", sel)
-	}
 	fmt.Printf("calculation started...\r")
 	var total = float64(sp.Total)
 	var (
@@ -72,11 +68,6 @@ func ReporterBF(ctx context.Context, snapch []chan Simulator,
 	// report results
 	fmt.Printf("completed %.5g%% (%d), time spent %v                    \n",
 		N/total*100, int(N), dur)
-	var reels = g.GetReels(sp.MRTP)
-	var _, sy = g.Dim()
-	fmt.Println()
-	fmt.Printf("reels lengths %s, total reshuffles %d\n", reels.String(sy), reels.Reshuffles(sy))
-	calc(os.Stdout)
 }
 
 func WorkerBF(ctx context.Context, outch chan Simulator, ti, tn uint64,
@@ -161,7 +152,7 @@ func BruteForcex(ctx context.Context,
 			var ctxrep, cancel = context.WithCancel(ctx)
 			defer cancel()
 			wg2.Go(func() {
-				ReporterBF(ctxrep, snapch, sp, ss, mgame, calc)
+				ReporterBF(ctxrep, snapch, sp, ss, calc)
 			})
 		}
 		for ti, ch := range snapch {

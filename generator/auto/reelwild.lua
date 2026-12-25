@@ -42,7 +42,7 @@ assert(type(reelgen) == "function", "reels generator function 'reelgen' does not
 local keypool = {}
 
 local cl = nil -- string with command line parameters
-local clfmt = "%s --noembed -f=\"%s\" scan -g=\"%s\" -r=50 --cm" -- command line format
+local clfmt = "%s --noembed -f=\"%s\" scan -g=\"%s\" -r=50 --cache --cm" -- command line format
 cl = string.format(clfmt, exepath, table.concat(extfiles, "\" -f=\""), gamename)
 print("running command: "..cl)
 

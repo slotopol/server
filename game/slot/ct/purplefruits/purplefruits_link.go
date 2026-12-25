@@ -16,6 +16,7 @@ var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
 		{Prov: "CT Interactive", Name: "Purple Fruits", LNum: 5, Date: game.Date(2014, 10, 1)},  // see: https://www.slotsmate.com/software/ct-interactive/purple-fruits
 		{Prov: "CT Interactive", Name: "Crown and Orb", LNum: 10, Date: game.Date(2014, 10, 1)}, // see: https://www.livebet.com/casino/slots/ct-interactive/crown-and-orb
+		{Prov: "CT Interactive", Name: "Eye of Might", LNum: 5, Date: game.Date(2026, 8, 16)},   // see: https://www.livebet2.com/casino/slots/ct-interactive/eye-of-might
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

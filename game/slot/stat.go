@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"os"
 
 	"github.com/slotopol/server/game"
 )
@@ -95,6 +96,19 @@ var (
 	ErrReelCount = errors.New("unexpected number of reels")
 )
 
+func ScanReelsCore(ctx context.Context,
+	sp *ScanPar, ss Simulator, g SlotGeneric, calc CalcFunc) {
+	switch sp.Method {
+	case game.CMbruteforce:
+		var reels = g.GetReels(sp.MRTP)
+		var _, sy = g.Dim()
+		sp.Total = reels.Reshuffles(sy)
+		BruteForcex(ctx, sp, ss, g, calc)
+	case game.CMmontecarlo:
+		MonteCarlo(ctx, sp, ss, g, calc)
+	}
+}
+
 func ScanReels(ctx context.Context,
 	sp *ScanPar, ss Simulator, g SlotGeneric, calc CalcFunc) (float64, float64) {
 	var reels = g.GetReels(sp.MRTP)
@@ -102,12 +116,19 @@ func ScanReels(ctx context.Context,
 	if len(reels) != int(sx) {
 		panic(fmt.Errorf("%w: %d reels provided for %dx%d slot", ErrReelCount, len(reels), sx, sy))
 	}
-	switch sp.Method {
-	case game.CMbruteforce:
-		sp.Total = reels.Reshuffles(sy)
-		BruteForcex(ctx, sp, ss, g, calc)
-	case game.CMmontecarlo:
-		MonteCarlo(ctx, sp, ss, g, calc)
+	if ss.N() == 0 { // simulator data can be already loaded
+		ScanReelsCore(ctx, sp, ss, g, calc)
 	}
-	return calc(io.Discard)
+	if sel := g.GetSel(); sel > 0 {
+		fmt.Printf("selected %d lines\n", sel)
+	}
+	fmt.Printf("reels lengths %s, total reshuffles %d\n", reels.String(sy), reels.Reshuffles(sy))
+	return calc(os.Stdout)
+}
+
+func GetSnap(id string, sp *ScanPar, def func() Simulator) Simulator {
+	if d, ok := game.DataLoaded[id]; ok && sp.Cache {
+		return d.(Simulator)
+	}
+	return def()
 }
