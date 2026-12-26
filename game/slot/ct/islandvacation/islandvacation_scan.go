@@ -2,17 +2,25 @@ package islandvacation
 
 import (
 	"context"
+	_ "embed"
 	"fmt"
 	"io"
 
+	"github.com/slotopol/server/game"
 	"github.com/slotopol/server/game/slot"
 )
+
+//go:embed islandvacation_snap.yaml
+var snap []byte
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(1/2) bonus reels calculations\n")
 	var gf = NewGame(sp.Sel)
-	var sf = slot.NewSnapFlat(sn, 5).SetCost(gf.Cost())
 	gf.FSR = 15 // set free spins mode
+	var rawbonid = fmt.Sprintf("ctinteractive/islandvacation/raw/bon/%d", sp.Sel)
+	var sf = slot.GetSnap(rawbonid, sp, func() slot.Simulator {
+		return slot.NewSnapFlat(sn, 5).SetCost(gf.Cost())
+	})
 	var calcf = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_singlereelrecur(w, sp.Affix(), sf, 1)
 	}
@@ -29,4 +37,10 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		return slot.Parsheet_dualreelrecur(w, sp, sr, sf)
 	}
 	return slot.ScanReels(ctx, sp, sr, gr, calcr)
+}
+
+func init() {
+	game.DataRouter["ctinteractive/islandvacation/raw/bon/1"] = slot.NewSnapFlat(sn, 5)
+	game.DataRouter["ctinteractive/islandvacation/raw/bon/15"] = slot.NewSnapFlat(sn, 5)
+	game.LoadMap = append(game.LoadMap, snap)
 }
