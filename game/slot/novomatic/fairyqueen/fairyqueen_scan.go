@@ -227,7 +227,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 				gf.SetSym(x, 3, 0)
 			}
 		}
-		var s = slot.NewSnapFlat(sn, 5).SetCost(gf.Cost())
+		var s = slot.NewSnapFlat(sn, 5)
 		sf[es-1] = s
 		var calcf = func(w io.Writer) (float64, float64) {
 			if sp.IsMain() {
@@ -242,7 +242,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	stage++
 	fmt.Printf("\n(%d/%d) regular reels calculations\n", stage, sn)
 	var gr = NewGame(sp.Sel)
-	var sr = slot.NewSnapFlat(sn, 5).SetCost(gr.Cost())
+	var sr = slot.NewSnapFlat(sn, 5)
 
 	var calc = func(w io.Writer) (float64, float64) {
 		return Parsheet(w, sp, sr, sf)

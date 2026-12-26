@@ -240,12 +240,11 @@ func (ss *StatSnap) MakeSym(sym Sym, rn int) *StatSnap {
 }
 
 // Setup histogram scale by given cost of 1 spin (total bet).
-func (ss *StatSnap) SetCost(cost float64) *StatSnap {
+func (ss *StatSnap) SetCost(cost float64) {
 	ss.Bd[1] = cost
 	ss.Bd[2] = cost * 5
 	ss.Bd[3] = cost * 20
 	ss.Bd[4] = cost * 100
-	return ss
 }
 
 func (ss *StatSnap) Clone() Simulator {

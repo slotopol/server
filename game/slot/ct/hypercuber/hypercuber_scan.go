@@ -22,9 +22,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var gf = NewGame()
 	gf.FSR = 15                                     // set free spins mode
 	gf.M = [5]float64{Mavr, Mavr, Mavr, Mavr, Mavr} // set multipliers to average value for RTP calculation
-	var sf = slot.GetSnap(rawbonid, sp, func() slot.Simulator {
-		return slot.NewSnapCascade(sn, 15).SetCost(gf.Cost())
-	})
+	var sf = slot.GetSnap(rawbonid, sp)
 	var calcf = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_singlereelrecur(w, sp.Affix(), sf, 1)
 	}
@@ -36,7 +34,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 
 	fmt.Printf("\n(2/2) regular reels calculations\n")
 	var gr = NewGame()
-	var sr = slot.NewSnapCascade(sn, 15).SetCost(gr.Cost())
+	var sr = slot.NewSnapCascade(sn, 15)
 	var calcr = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_dualreelrecur(w, sp, sr, sf)
 	}
@@ -44,6 +42,8 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 }
 
 func init() {
-	game.DataRouter[rawbonid] = slot.NewSnapCascade(sn, 15)
+	game.MakeRouter[rawbonid] = func() any {
+		return slot.NewSnapCascade(sn, 15)
+	}
 	game.LoadMap = append(game.LoadMap, snap)
 }

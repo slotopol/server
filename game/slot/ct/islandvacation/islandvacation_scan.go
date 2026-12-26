@@ -18,9 +18,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var gf = NewGame(sp.Sel)
 	gf.FSR = 15 // set free spins mode
 	var rawbonid = fmt.Sprintf("ctinteractive/islandvacation/raw/bon/%d", sp.Sel)
-	var sf = slot.GetSnap(rawbonid, sp, func() slot.Simulator {
-		return slot.NewSnapFlat(sn, 5).SetCost(gf.Cost())
-	})
+	var sf = slot.GetSnap(rawbonid, sp)
 	var calcf = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_singlereelrecur(w, sp.Affix(), sf, 1)
 	}
@@ -32,7 +30,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 
 	fmt.Printf("\n(2/2) regular reels calculations\n")
 	var gr = NewGame(sp.Sel)
-	var sr = slot.NewSnapFlat(sn, 5).SetCost(gr.Cost())
+	var sr = slot.NewSnapFlat(sn, 5)
 	var calcr = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_dualreelrecur(w, sp, sr, sf)
 	}
@@ -40,7 +38,8 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 }
 
 func init() {
-	game.DataRouter["ctinteractive/islandvacation/raw/bon/1"] = slot.NewSnapFlat(sn, 5)
-	game.DataRouter["ctinteractive/islandvacation/raw/bon/15"] = slot.NewSnapFlat(sn, 5)
+	game.MakeRouter["ctinteractive/islandvacation/raw/bon/*"] = func() any {
+		return slot.NewSnapFlat(sn, 5)
+	}
 	game.LoadMap = append(game.LoadMap, snap)
 }

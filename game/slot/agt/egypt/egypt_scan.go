@@ -74,11 +74,8 @@ func Parsheet(w io.Writer, sp *slot.ScanPar, s *Stat) (float64, float64) {
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
 	var s = NewStat()
-	s.SetCost(g.Cost())
-
 	var calc = func(w io.Writer) (float64, float64) {
 		return Parsheet(w, sp, s)
 	}
-
 	return slot.ScanReels(ctx, sp, s, g, calc)
 }

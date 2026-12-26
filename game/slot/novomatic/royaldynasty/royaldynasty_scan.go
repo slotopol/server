@@ -34,7 +34,6 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(1/2) bonus reels calculations\n")
 	var gf = NewGame(sp.Sel)
 	var sf = NewStat()
-	sf.SetCost(gf.Cost())
 	gf.FSR = 35 // set free spins mode
 	gf.TS = scat1
 	var calcf = func(w io.Writer) (float64, float64) {
@@ -49,7 +48,6 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(2/2) regular reels calculations\n")
 	var gr = NewGame(sp.Sel)
 	var sr = NewStat()
-	sr.SetCost(gr.Cost())
 	var calcr = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_dualreelrecur(w, sp, sr, sf)
 	}

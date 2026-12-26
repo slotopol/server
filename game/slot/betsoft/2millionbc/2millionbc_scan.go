@@ -16,7 +16,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(1/2) bonus games calculations\n")
 	var gf = NewGame(sp.Sel)
 	gf.FSR = 4 // set free spins mode
-	var sf = slot.NewSnapFlat(sn, 5).SetCost(gf.Cost())
+	var sf = slot.NewSnapFlat(sn, 5)
 	var calcf = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_singlereelrecur(w, sp.Affix(), sf, 1)
 	}
@@ -28,7 +28,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 
 	fmt.Printf("\n(2/2) regular games calculations\n")
 	var gr = NewGame(sp.Sel)
-	var sr = slot.NewStatSnap(1, sn, 5, dlbn, 0).SetCost(gr.Cost())
+	var sr = slot.NewStatSnap(1, sn, 5, dlbn, 0)
 	var calcr = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_dualreelrecurbon(w, sp, sr, sf, mg)
 	}

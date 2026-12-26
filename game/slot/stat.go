@@ -29,6 +29,8 @@ type Simulator interface {
 type MathSimulator interface {
 	// Cost of 1 spin (total bet).
 	Cost() float64
+	// Setup histogram scale by given cost of 1 spin (total bet).
+	SetCost(cost float64)
 	// N returns number of processed grid reshuffles, including with no wins.
 	N() float64
 	// Raw moment of 1st order µ = S/N (sum of pays by spin) normalized by spin cost.
@@ -117,6 +119,7 @@ func ScanReels(ctx context.Context,
 		panic(fmt.Errorf("%w: %d reels provided for %dx%d slot", ErrReelCount, len(reels), sx, sy))
 	}
 	if ss.N() == 0 { // simulator data can be already loaded
+		ss.SetCost(g.Cost())
 		ScanReelsCore(ctx, sp, ss, g, calc)
 	}
 	if sel := g.GetSel(); sel > 0 {
@@ -126,9 +129,12 @@ func ScanReels(ctx context.Context,
 	return calc(os.Stdout)
 }
 
-func GetSnap(id string, sp *ScanPar, def func() Simulator) Simulator {
+func GetSnap(id string, sp *ScanPar) Simulator {
 	if d, ok := game.DataLoaded[id]; ok && sp.Cache {
 		return d.(Simulator)
 	}
-	return def()
+	if d, ok := game.Routed(id); ok {
+		return d.(Simulator)
+	}
+	panic(fmt.Errorf("%w: %s", game.ErrNoObj, id))
 }

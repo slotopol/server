@@ -5,11 +5,14 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/bmatcuk/doublestar/v4"
 	"go.yaml.in/yaml/v3"
 )
 
 var DataRouter = map[string]any{} // object router for data loading
 var DataLoaded = map[string]any{} // storage for loaded data
+
+var MakeRouter = map[string](func() any){} // storage with constructors for patterns
 
 var LoadMap = [][]byte{} // storage for loaded data
 
@@ -18,6 +21,23 @@ var (
 	ErrAidHas  = errors.New("algorithm ID already declared")
 	ErrLNumOut = errors.New("declared LNum is out of algorithm bel lines set")
 )
+
+func Routed(id string) (obj any, ok bool) {
+	if obj, ok = DataRouter[id]; ok {
+		return
+	}
+	var err error
+	for pattern, f := range MakeRouter {
+		if ok, err = doublestar.Match(pattern, id); ok {
+			obj = f()
+			return
+		}
+		if err != nil {
+			panic(err)
+		}
+	}
+	return
+}
 
 // ReadChain reads and decodes a sequence of objects from a stream.
 // Each object is identified by a string id, followed by its YAML representation.
@@ -38,7 +58,7 @@ func ReadChain(r io.Reader) (count int, err error) {
 			return
 		}
 
-		var obj, ok = DataRouter[id]
+		var obj, ok = Routed(id)
 		if !ok {
 			err = fmt.Errorf("%w: %s", ErrNoObj, id)
 			return

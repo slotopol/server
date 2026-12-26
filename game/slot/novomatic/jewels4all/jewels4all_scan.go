@@ -51,18 +51,15 @@ func (s *Stat) Simulate(g slot.SlotGeneric, wins *slot.Wins, mrtp float64) {
 
 func CalcStatEuro(ctx context.Context, sp *slot.ScanPar, s slot.Simulator) (float64, float64) {
 	var g = NewGame(sp.Sel)
-
 	var calc = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_simple(w, sp, s)
 	}
-
 	return slot.ScanReels(ctx, sp, s, g, calc)
 }
 
 // custom parsheet
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (rtp, D float64) {
 	var Pw, _ = ChanceMap.FindClosest(sp.MRTP) // wild chance
-	var cost = NewGame(sp.Sel).Cost()
 
 	var Σµ, Σµ2, ΣD float64
 	for i := range 15 {
@@ -70,7 +67,6 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (rtp, D float64) {
 		var y = slot.Pos(i%3 + 1)
 		fmt.Printf("\n(%d/16) calculations of euro at [%d,%d]\n", i+1, x, y)
 		var s = NewStat(x, y)
-		s.SetCost(cost)
 		var µ, D = CalcStatEuro(ctx, sp, s)
 		Σµ += µ
 		Σµ2 += µ * µ
@@ -79,7 +75,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (rtp, D float64) {
 	var µw = Σµ / 15
 	var Dw = ΣD/15 + Σµ2/15 - µw*µw
 	fmt.Printf("\n(16/16) regular games calculations\n")
-	var sr = slot.NewSnapFlat(sn, 5).SetCost(cost)
+	var sr = slot.NewSnapFlat(sn, 5)
 	var µr, Dr = CalcStatEuro(ctx, sp, sr)
 	rtp = (1-Pw)*µr + Pw*µw // Pw = (rtp-µr)/(µw - µr)
 	D = (1-Pw)*Dr + Pw*Dw + Pw*(1-Pw)*(µw-µr)*(µw-µr)
