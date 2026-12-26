@@ -30,6 +30,7 @@ local devfile = os.getenv("GOPATH").."/bin/reeldev.yaml"
 -- external YAML files list, must have at least genfile at the end of list
 local extfiles = {
 	"reeldev-org.yaml",
+	"reeldev-snap.yaml",
 	genfile,
 }
 
@@ -75,9 +76,11 @@ local function generate()
 	local output = h:read("*a")
 	h:close()
 
-	reels.comment = assert(output:match("(reels lengths.*)$"), "calculation output does not received")
+	reels.comment = assert(
+		output:match(".*(reels lengths.*)"),
+		"calculation output does not received")
 	reels.rtp = assert(
-		tonumber(string.match(reels.comment, "RTP =[^\\n\\r]* (%-?%d+%.?%d-)%%\n")),
+		tonumber(output:match(".*RTP[^\n]-(%-?[%d%.]+)%%")),
 		"result RTP does not found, comment is:\n"..reels.comment)
 
 	return reels

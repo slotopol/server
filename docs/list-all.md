@@ -255,6 +255,7 @@
 'Mountain Heroes' CT Interactive 5x4 videoslot
 'Mountain Song Quechua' CT Interactive 5x3 videoslot
 'Navy Girl' CT Interactive 5x3 videoslot
+'Nectar of Power' CT Interactive 5x3 cascade videoslot
 'Neon Bananas' CT Interactive 5x3 videoslot
 'Nordic Song' CT Interactive 5x3 videoslot
 'Ocean Legends' CT Interactive 5x3 videoslot
@@ -361,11 +362,11 @@
 'Wonder 7's' CT Interactive 5x3 videoslot
 'Zeus' AGT 4x4 videoslot
 
-total: 358 games, 181 algorithms, 11 providers
+total: 359 games, 182 algorithms, 11 providers
 AGT: 65 games
 Aristocrat: 6 games
 BetSoft: 3 games
-CT Interactive: 154 games
+CT Interactive: 155 games
 IGT: 5 games
 Megajack: 4 games
 NetEnt: 22 games

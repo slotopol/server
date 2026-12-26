@@ -101,6 +101,7 @@ import (
 	_ "github.com/slotopol/server/game/slot/ct/mightyrex"
 	_ "github.com/slotopol/server/game/slot/ct/mistyforest"
 	_ "github.com/slotopol/server/game/slot/ct/moneypipe"
+	_ "github.com/slotopol/server/game/slot/ct/nectarofpower"
 	_ "github.com/slotopol/server/game/slot/ct/neonbananas"
 	_ "github.com/slotopol/server/game/slot/ct/nordicsong"
 	_ "github.com/slotopol/server/game/slot/ct/oceanlegends"
