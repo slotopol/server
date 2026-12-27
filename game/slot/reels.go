@@ -1,6 +1,7 @@
 package slot
 
 import (
+	"fmt"
 	"math"
 	"slices"
 	"strconv"
@@ -107,6 +108,11 @@ func (m ReelsMap[T]) FindClosest(mrtp float64) (val T, rtp float64) {
 		}
 	}
 	return
+}
+
+func (m ReelsMap[T]) Raw(mrtp float64) string {
+	var _, rtp = m.FindClosest(mrtp)
+	return fmt.Sprintf("%#.4g", rtp)
 }
 
 func MapSetPadding(m ReelsMap[Reelx], sy int) {

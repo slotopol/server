@@ -10,10 +10,6 @@ import (
 	"github.com/slotopol/server/game/slot"
 )
 
-const (
-	rawbonid = "ctinteractive/kingofclovers/raw/bon"
-)
-
 //go:embed kingofclovers_snap.yaml
 var snap []byte
 
@@ -21,7 +17,8 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(1/2) bonus reels calculations\n")
 	var gf = NewGame()
 	gf.FSR = 14 // set free spins mode
-	var sf = slot.GetSnap(rawbonid, sp)
+	var idf = aid + "/raw/bon"
+	var sf = slot.GetSnap(idf, sp)
 	var calcf = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_singlereelrecur(w, sp.Affix(), sf, 1)
 	}
@@ -33,7 +30,8 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 
 	fmt.Printf("\n(2/2) regular reels calculations\n")
 	var gr = NewGame()
-	var sr = slot.NewSnapCascade(sn, 5)
+	var idr = slot.RawRegID(aid, sp, ReelsMap)
+	var sr = slot.GetSnap(idr, sp)
 	var calcr = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_dualreelrecur(w, sp, sr, sf)
 	}
@@ -41,7 +39,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 }
 
 func init() {
-	game.MakeRouter[rawbonid] = func() any {
+	game.MakeRouter[aid+"/raw/**"] = func() any {
 		return slot.NewSnapCascade(sn, 5)
 	}
 	game.LoadMap = append(game.LoadMap, snap)

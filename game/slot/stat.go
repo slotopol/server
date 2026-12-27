@@ -138,3 +138,15 @@ func GetSnap(id string, sp *ScanPar) Simulator {
 	}
 	panic(fmt.Errorf("%w: %s", game.ErrNoObj, id))
 }
+
+func RawBonID(aid string, sp *ScanPar) string {
+	return fmt.Sprintf(aid+"/raw/bon/%d", sp.Sel)
+}
+
+func RawRegID(aid string, sp *ScanPar, rm ReelsMap[Reelx]) string {
+	return fmt.Sprintf(aid+"/raw/reg/%s", rm.Raw(sp.MRTP))
+}
+
+func RawRegLID(aid string, sp *ScanPar, rm ReelsMap[Reelx]) string {
+	return fmt.Sprintf(aid+"/raw/reg/%d/%s", sp.Sel, rm.Raw(sp.MRTP))
+}

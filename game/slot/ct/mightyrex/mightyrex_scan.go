@@ -17,8 +17,8 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(1/2) bonus reels calculations\n")
 	var gf = NewGame(sp.Sel)
 	gf.FSR = 15 // set free spins mode
-	var rawbonid = fmt.Sprintf("ctinteractive/mightyrex/raw/bon/%d", sp.Sel)
-	var sf = slot.GetSnap(rawbonid, sp)
+	var idf = slot.RawBonID(aid, sp)
+	var sf = slot.GetSnap(idf, sp)
 	var calcf = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_affixonce(w, sp.Affix(), sf, 15, 100)
 	}
@@ -30,7 +30,8 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 
 	fmt.Printf("\n(2/2) regular reels calculations\n")
 	var gr = NewGame(sp.Sel)
-	var sr = slot.NewSnapFlat(sn, 5)
+	var idr = slot.RawRegLID(aid, sp, ReelsMap)
+	var sr = slot.GetSnap(idr, sp)
 	var calcr = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_dualreelonce(w, sp, sr, sf, 15, 100)
 	}
@@ -38,7 +39,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 }
 
 func init() {
-	game.MakeRouter["ctinteractive/mightyrex/raw/bon/*"] = func() any {
+	game.MakeRouter[aid+"/raw/**"] = func() any {
 		return slot.NewSnapFlat(sn, 5)
 	}
 	game.LoadMap = append(game.LoadMap, snap)

@@ -9,6 +9,8 @@ import (
 	"github.com/slotopol/server/game/slot"
 )
 
+const aid = "ctinteractive/kingofclovers"
+
 //go:embed kingofclovers_data.yaml
 var data []byte
 
@@ -40,7 +42,7 @@ var Info = game.AlgInfo{
 
 func init() {
 	Info.SetupFactory(func(sel int) game.Gamble { return NewGame() }, CalcStat)
-	game.DataRouter["ctinteractive/kingofclovers/bon"] = &ReelsBon
-	game.DataRouter["ctinteractive/kingofclovers/rmap"] = &ReelsMap
+	game.DataRouter[aid+"/bon"] = &ReelsBon
+	game.DataRouter[aid+"/rmap"] = &ReelsMap
 	game.LoadMap = append(game.LoadMap, data)
 }
