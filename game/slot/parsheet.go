@@ -25,7 +25,7 @@ func Parsheet_simple(w io.Writer, sp *ScanPar, s MathSimulator) (float64, float6
 
 // Parsheet_simplebon computes EV and DX for a single-reel slot with
 // bonus mini-games and no free spins.
-func Parsheet_simplebon(w io.Writer, sp *ScanPar, ss *StatSnap, mg []MiniGame) (float64, float64) {
+func Parsheet_simplebon(w io.Writer, sp *ScanPar, ss MathSimulator, mg []MiniGame) (float64, float64) {
 	var N = ss.N()
 	var sel = float64(sp.Sel)
 	var µ, D = EvD(ss)

@@ -144,9 +144,17 @@ func RawBonID(aid string, sp *ScanPar) string {
 }
 
 func RawRegID(aid string, sp *ScanPar, rm ReelsMap[Reelx]) string {
-	return fmt.Sprintf(aid+"/raw/reg/%s", rm.Raw(sp.MRTP))
+	return fmt.Sprintf(aid+"/raw/reg/%s", rm.RTPID(sp.MRTP))
 }
 
 func RawRegLID(aid string, sp *ScanPar, rm ReelsMap[Reelx]) string {
-	return fmt.Sprintf(aid+"/raw/reg/%d/%s", sp.Sel, rm.Raw(sp.MRTP))
+	return fmt.Sprintf(aid+"/raw/reg/%d/%s", sp.Sel, rm.RTPID(sp.MRTP))
+}
+
+func RawID(aid string, sp *ScanPar, rm ReelsMap[Reelx]) string {
+	return fmt.Sprintf(aid+"/raw/%s", rm.RTPID(sp.MRTP))
+}
+
+func RawLID(aid string, sp *ScanPar, rm ReelsMap[Reelx]) string {
+	return fmt.Sprintf(aid+"/raw/%d/%s", sp.Sel, rm.RTPID(sp.MRTP))
 }

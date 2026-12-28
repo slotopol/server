@@ -6,8 +6,9 @@ import (
 	_ "embed"
 
 	"github.com/slotopol/server/game"
-	"github.com/slotopol/server/game/slot"
 )
+
+const aid = "ctinteractive/oceanlegends"
 
 //go:embed oceanlegends_data.yaml
 var data []byte
@@ -33,12 +34,12 @@ var Info = game.AlgInfo{
 	},
 	Update: func(ai *game.AlgInfo) {
 		ai.RTP = game.MakeRtpList(ReelsMap)
-		slot.MapSetPadding(ReelsMap, ai.SY)
+		ReelsMap.SetPadding(ai.SY)
 	},
 }
 
 func init() {
 	Info.SetupFactory(func(sel int) game.Gamble { return NewGame(sel) }, CalcStat)
-	game.DataRouter["ctinteractive/oceanlegends/rmap"] = &ReelsMap
+	game.DataRouter[aid+"/rmap"] = &ReelsMap
 	game.LoadMap = append(game.LoadMap, data)
 }

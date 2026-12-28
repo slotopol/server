@@ -6,8 +6,9 @@ import (
 	_ "embed"
 
 	"github.com/slotopol/server/game"
-	"github.com/slotopol/server/game/slot"
 )
+
+const aid = "ctinteractive/magicjewels"
 
 //go:embed magicjewels_data.yaml
 var data []byte
@@ -32,14 +33,14 @@ var Info = game.AlgInfo{
 	},
 	Update: func(ai *game.AlgInfo) {
 		ai.RTP = game.MakeRtpList(ReelsMap)
-		slot.MapSetPadding(ReelsMap, ai.SY)
+		ReelsMap.SetPadding(ai.SY)
 		ReelsCas.SetPadding(ai.SY)
 	},
 }
 
 func init() {
 	Info.SetupFactory(func(sel int) game.Gamble { return NewGame() }, CalcStat)
-	game.DataRouter["ctinteractive/magicjewels/cas"] = &ReelsCas
-	game.DataRouter["ctinteractive/magicjewels/rmap"] = &ReelsMap
+	game.DataRouter[aid+"/cas"] = &ReelsCas
+	game.DataRouter[aid+"/rmap"] = &ReelsMap
 	game.LoadMap = append(game.LoadMap, data)
 }

@@ -191,17 +191,17 @@ func (sp *StatPage) Update(wins Wins) (pay float64, tf int, tb int) {
 }
 
 type StatSnap struct {
-	EC uint64 `yaml:"EC"` // error count, number of spins with errors
-	// Raw moments of the 1st, 2nd, 3rd and 4th orders
-	Q   float64 `yaml:"Q"`             // Σ(pay * pay)
-	S3  float64 `yaml:"S3"`            // Σ(pay * pay * pay)
-	S4  float64 `yaml:"S4"`            // Σ(pay * pay * pay * pay)
-	Stf float64 `yaml:"Stf,omitempty"` // for triggered freegames spins, ∑(pay * length)
-	Stb float64 `yaml:"Stb,omitempty"` // for triggered bonus spins, ∑(pays)
+	EC uint64 `yaml:"EC,omitempty"` // error count, number of spins with errors
 	// Distribution histogram
 	Bd [6]float64 `yaml:"Bd"` // bets of distribution (0, 1x, 5x, 20x, 100x, >100x of spin cost)
 	Cd [6]uint64  `yaml:"Cd"` // counts of spins with 0, 1x, 5x, 20x, 100x, >100x pays
 	Sd [6]float64 `yaml:"Sd"` // sum of pays spins with 0, 1x, 5x, 20x, 100x, >100x pays
+	// Raw moments of the 1st, 2nd, 3rd and 4th orders
+	Q   float64 `yaml:"Q"`             // Σ(pay * pay)
+	S3  float64 `yaml:"S3"`            // Σ(pay * pay * pay)
+	S4  float64 `yaml:"S4"`            // Σ(pay * pay * pay * pay)
+	Stf float64 `yaml:"Stf,omitempty"` // for triggered freegames spins, ∑(pay)
+	Stb float64 `yaml:"Stb,omitempty"` // for triggered bonus spins, ∑(pay)
 	// Pages
 	A []*StatPage `yaml:"A"`
 }
@@ -275,15 +275,15 @@ func (ss *StatSnap) Add(as Simulator) {
 		panic(ErrTypeMatch)
 	}
 	ss.EC += op.EC
+	for i := range 6 {
+		ss.Cd[i] += op.Cd[i]
+		ss.Sd[i] += op.Sd[i]
+	}
 	ss.Q += op.Q
 	ss.S3 += op.S3
 	ss.S4 += op.S4
 	ss.Stf += op.Stf
 	ss.Stb += op.Stb
-	for i := range 6 {
-		ss.Cd[i] += op.Cd[i]
-		ss.Sd[i] += op.Sd[i]
-	}
 	if len(ss.A) > len(op.A) {
 		panic(ErrSizeMatch)
 	}

@@ -6,8 +6,9 @@ import (
 	_ "embed"
 
 	"github.com/slotopol/server/game"
-	"github.com/slotopol/server/game/slot"
 )
+
+const aid = "ctinteractive/penguinparty"
 
 //go:embed penguinparty_data.yaml
 var data []byte
@@ -27,14 +28,14 @@ var Info = game.AlgInfo{
 		LN: len(BetLines),
 		BN: 0,
 	},
-	Update: func(ai *game.AlgInfo) { 
-		ai.RTP = game.MakeRtpList(ReelsMap) 
-		slot.MapSetPadding(ReelsMap, ai.SY)
+	Update: func(ai *game.AlgInfo) {
+		ai.RTP = game.MakeRtpList(ReelsMap)
+		ReelsMap.SetPadding(ai.SY)
 	},
 }
 
 func init() {
 	Info.SetupFactory(func(sel int) game.Gamble { return NewGame(sel) }, CalcStat)
-	game.DataRouter["ctinteractive/penguinparty/rmap"] = &ReelsMap
+	game.DataRouter[aid+"/rmap"] = &ReelsMap
 	game.LoadMap = append(game.LoadMap, data)
 }

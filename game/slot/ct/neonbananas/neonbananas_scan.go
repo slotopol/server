@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 
+	"github.com/slotopol/server/game"
 	"github.com/slotopol/server/game/slot"
 )
 
@@ -22,7 +23,8 @@ var MgBananas = slot.MiniGame{
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
-	var s = slot.NewStatSnap(1, sn, 5, lsb6, 0).MakeSym(scat2, 6)
+	var id = slot.RawLID(aid, sp, ReelsMap)
+	var s = slot.GetSnap(id, sp)
 
 	var calc = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_simplebon(w, sp, s, []slot.MiniGame{
@@ -34,4 +36,10 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	}
 
 	return slot.ScanReels(ctx, sp, s, g, calc)
+}
+
+func init() {
+	game.MakeRouter[aid+"/raw/**"] = func() any {
+		return slot.NewStatSnap(1, sn, 5, lsb6, 0).MakeSym(scat2, 6)
+	}
 }

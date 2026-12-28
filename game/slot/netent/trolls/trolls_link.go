@@ -6,7 +6,6 @@ import (
 	_ "embed"
 
 	"github.com/slotopol/server/game"
-	"github.com/slotopol/server/game/slot"
 )
 
 //go:embed trolls_data.yaml
@@ -36,7 +35,7 @@ var Info = game.AlgInfo{
 	},
 	Update: func(ai *game.AlgInfo) {
 		ai.RTP = game.MakeRtpList(ReelsMap)
-		slot.MapSetPadding(ReelsMap, ai.SY)
+		ReelsMap.SetPadding(ai.SY)
 	},
 }
 

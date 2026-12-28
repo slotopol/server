@@ -110,13 +110,15 @@ func (m ReelsMap[T]) FindClosest(mrtp float64) (val T, rtp float64) {
 	return
 }
 
-func (m ReelsMap[T]) Raw(mrtp float64) string {
+func (m ReelsMap[T]) RTPID(mrtp float64) string {
 	var _, rtp = m.FindClosest(mrtp)
 	return fmt.Sprintf("%#.4g", rtp)
 }
 
-func MapSetPadding(m ReelsMap[Reelx], sy int) {
-	for _, rx := range m {
-		rx.SetPadding(sy)
+func (m ReelsMap[T]) SetPadding(sy int) {
+	if rm, ok := any(m).(ReelsMap[Reelx]); ok {
+		for _, rx := range rm {
+			rx.SetPadding(sy)
+		}
 	}
 }

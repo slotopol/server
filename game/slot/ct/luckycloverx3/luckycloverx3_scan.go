@@ -5,11 +5,12 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/slotopol/server/game"
 	"github.com/slotopol/server/game/slot"
 )
 
 // custom parsheet
-func Parsheet(w io.Writer, sp *slot.ScanPar, ss *slot.StatSnap) (float64, float64) {
+func Parsheet(w io.Writer, sp *slot.ScanPar, ss slot.MathSimulator) (float64, float64) {
 	var µ, D = slot.EvD(ss)
 	var N = ss.N()
 	var cbx2, cbx3 = ss.Cb(bonx2), ss.Cb(bonx3)
@@ -26,11 +27,18 @@ func Parsheet(w io.Writer, sp *slot.ScanPar, ss *slot.StatSnap) (float64, float6
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
-	var s = slot.NewStatSnap(1, sn, 5, bonx3, 0)
+	var id = slot.RawLID(aid, sp, ReelsMap)
+	var s = slot.GetSnap(id, sp)
 
 	var calc = func(w io.Writer) (float64, float64) {
 		return Parsheet(w, sp, s)
 	}
 
 	return slot.ScanReels(ctx, sp, s, g, calc)
+}
+
+func init() {
+	game.MakeRouter[aid+"/raw/**"] = func() any {
+		return slot.NewStatSnap(1, sn, 5, bonx3, 0)
+	}
 }
