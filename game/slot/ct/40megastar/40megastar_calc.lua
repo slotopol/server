@@ -1,4 +1,4 @@
--- CT Interactive / 40 Mega Slot
+-- CT / 40 Mega Slot
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

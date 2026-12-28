@@ -1,4 +1,4 @@
--- CT Interactive / Hell's Cherries
+-- CT / Hell's Cherries
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

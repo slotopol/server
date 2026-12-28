@@ -1,4 +1,4 @@
--- CT Interactive / Nordic Song
+-- CT / Nordic Song
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

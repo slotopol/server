@@ -1,4 +1,4 @@
--- CT Interactive / Britania
+-- CT / Britania
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

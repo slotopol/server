@@ -1,4 +1,4 @@
--- CT Interactive / Fortune Pyramid
+-- CT / Fortune Pyramid
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

@@ -1,4 +1,4 @@
--- CT Interactive / Full of Luck
+-- CT / Full of Luck
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

@@ -1,4 +1,4 @@
--- CT Interactive / Goddess of Bells
+-- CT / Goddess of Bells
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

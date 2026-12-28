@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/chillibomb"
+const aid = "ct/chillibomb"
 
 //go:embed chillibomb_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Chilli Bomb", LNum: 20, Date: game.Date(2019, 4, 21)}, // see: https://www.slotsmate.com/software/ct-interactive/chilli-bomb
+		{Prov: "CT", Name: "Chilli Bomb", LNum: 20, Date: game.Date(2019, 4, 21)}, // see: https://www.slotsmate.com/software/ct-interactive/chilli-bomb
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

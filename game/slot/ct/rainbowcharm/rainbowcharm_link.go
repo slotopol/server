@@ -8,15 +8,15 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/rainbowcharm"
+const aid = "ct/rainbowcharm"
 
 //go:embed rainbowcharm_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Rainbow Charm", Date: game.Date(2024, 9, 30)},    // see: https://www.slotsmate.com/software/ct-interactive/rainbow-charm
-		{Prov: "CT Interactive", Name: "The Magic Goblet", Date: game.Date(2024, 7, 14)}, // see: https://www.slotsmate.com/software/ct-interactive/the-magic-goblet
+		{Prov: "CT", Name: "Rainbow Charm", Date: game.Date(2024, 9, 30)},    // see: https://www.slotsmate.com/software/ct-interactive/rainbow-charm
+		{Prov: "CT", Name: "The Magic Goblet", Date: game.Date(2024, 7, 14)}, // see: https://www.slotsmate.com/software/ct-interactive/the-magic-goblet
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

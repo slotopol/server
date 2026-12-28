@@ -8,16 +8,16 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/purplefruits"
+const aid = "ct/purplefruits"
 
 //go:embed purplefruits_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Purple Fruits", LNum: 5, Date: game.Date(2014, 10, 1)},  // see: https://www.slotsmate.com/software/ct-interactive/purple-fruits
-		{Prov: "CT Interactive", Name: "Crown and Orb", LNum: 10, Date: game.Date(2014, 10, 1)}, // see: https://www.livebet.com/casino/slots/ct-interactive/crown-and-orb
-		{Prov: "CT Interactive", Name: "Eye of Might", LNum: 5, Date: game.Date(2026, 8, 16)},   // see: https://www.livebet2.com/casino/slots/ct-interactive/eye-of-might
+		{Prov: "CT", Name: "Purple Fruits", LNum: 5, Date: game.Date(2014, 10, 1)},  // see: https://www.slotsmate.com/software/ct-interactive/purple-fruits
+		{Prov: "CT", Name: "Crown and Orb", LNum: 10, Date: game.Date(2014, 10, 1)}, // see: https://www.livebet.com/casino/slots/ct-interactive/crown-and-orb
+		{Prov: "CT", Name: "Eye of Might", LNum: 5, Date: game.Date(2026, 8, 16)},   // see: https://www.livebet2.com/casino/slots/ct-interactive/eye-of-might
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

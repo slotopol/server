@@ -1,4 +1,4 @@
--- CT Interactive / Island Vacation
+-- CT / Island Vacation
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

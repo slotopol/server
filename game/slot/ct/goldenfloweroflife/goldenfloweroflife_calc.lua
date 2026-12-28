@@ -1,4 +1,4 @@
--- CT Interactive / Golden Flower Of Life
+-- CT / Golden Flower Of Life
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

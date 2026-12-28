@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/blackpharaoh"
+const aid = "ct/blackpharaoh"
 
 //go:embed blackpharaoh_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Black Pharaoh", LNum: 20, Date: game.Year(2019)}, // see: https://www.livebet2.com/casino/slots/ct-interactive/black-pharaoh
+		{Prov: "CT", Name: "Black Pharaoh", LNum: 20, Date: game.Year(2019)}, // see: https://www.livebet2.com/casino/slots/ct-interactive/black-pharaoh
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

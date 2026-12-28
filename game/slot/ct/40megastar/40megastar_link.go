@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/40megastar"
+const aid = "ct/40megastar"
 
 //go:embed 40megastar_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "40 Mega Star", LNum: 40, Date: game.Date(2026, 7, 14)}, // see: https://www.livebet2.com/casino/slots/ct-interactive/40-mega-star
+		{Prov: "CT", Name: "40 Mega Star", LNum: 40, Date: game.Date(2026, 7, 14)}, // see: https://www.livebet2.com/casino/slots/ct-interactive/40-mega-star
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

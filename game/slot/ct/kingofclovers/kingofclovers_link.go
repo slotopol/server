@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/kingofclovers"
+const aid = "ct/kingofclovers"
 
 //go:embed kingofclovers_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "King of Clovers", LNum: 30, Date: game.Date(2025, 4, 1)}, // see: https://www.slotsmate.com/software/ct-interactive/king-of-clovers
+		{Prov: "CT", Name: "King of Clovers", LNum: 30, Date: game.Date(2025, 4, 1)}, // see: https://www.slotsmate.com/software/ct-interactive/king-of-clovers
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

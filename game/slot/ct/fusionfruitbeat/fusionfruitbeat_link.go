@@ -8,15 +8,15 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/fusionfruitbeat"
+const aid = "ct/fusionfruitbeat"
 
 //go:embed fusionfruitbeat_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Fusion Fruit Beat", LNum: 20, Date: game.Date(2020, 11, 26)}, // see: https://www.slotsmate.com/software/ct-interactive/fusion-fruit-beat
-		{Prov: "CT Interactive", Name: "Lady Emerald", LNum: 20, Date: game.Date(2021, 3, 1)},        // see: https://www.slotsmate.com/software/ct-interactive/lady-emerald
+		{Prov: "CT", Name: "Fusion Fruit Beat", LNum: 20, Date: game.Date(2020, 11, 26)}, // see: https://www.slotsmate.com/software/ct-interactive/fusion-fruit-beat
+		{Prov: "CT", Name: "Lady Emerald", LNum: 20, Date: game.Date(2021, 3, 1)},        // see: https://www.slotsmate.com/software/ct-interactive/lady-emerald
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

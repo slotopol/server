@@ -1,4 +1,4 @@
--- CT Interactive / Hit the Hot
+-- CT / Hit the Hot
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

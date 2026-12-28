@@ -1,4 +1,4 @@
--- CT Interactive / Fusion Fruit Beat
+-- CT / Fusion Fruit Beat
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

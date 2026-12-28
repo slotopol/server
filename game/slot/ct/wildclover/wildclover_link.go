@@ -8,15 +8,15 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/wildclover"
+const aid = "ct/wildclover"
 
 //go:embed wildclover_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Wild Clover", LNum: 20, Date: game.Date(2015, 9, 15)},       // see: https://www.slotsmate.com/software/ct-interactive/wild-clover
-		{Prov: "CT Interactive", Name: "The Mighty Aztecs", LNum: 20, Date: game.Date(2023, 5, 12)}, // see: https://www.slotsmate.com/software/ct-interactive/the-mighty-aztecs
+		{Prov: "CT", Name: "Wild Clover", LNum: 20, Date: game.Date(2015, 9, 15)},       // see: https://www.slotsmate.com/software/ct-interactive/wild-clover
+		{Prov: "CT", Name: "The Mighty Aztecs", LNum: 20, Date: game.Date(2023, 5, 12)}, // see: https://www.slotsmate.com/software/ct-interactive/the-mighty-aztecs
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

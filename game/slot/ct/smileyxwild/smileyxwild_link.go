@@ -8,15 +8,15 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/smileyxwild"
+const aid = "ct/smileyxwild"
 
 //go:embed smileyxwild_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Smiley x Wild", LNum: 20, Date: game.Date(2020, 11, 26)},    // see: https://www.slotsmate.com/software/ct-interactive/smiley-x-wild
-		{Prov: "CT Interactive", Name: "Full of Treasures", LNum: 20, Date: game.Date(2019, 3, 20)}, // see: https://www.slotsmate.com/software/ct-interactive/full-of-treasures
+		{Prov: "CT", Name: "Smiley x Wild", LNum: 20, Date: game.Date(2020, 11, 26)},    // see: https://www.slotsmate.com/software/ct-interactive/smiley-x-wild
+		{Prov: "CT", Name: "Full of Treasures", LNum: 20, Date: game.Date(2019, 3, 20)}, // see: https://www.slotsmate.com/software/ct-interactive/full-of-treasures
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

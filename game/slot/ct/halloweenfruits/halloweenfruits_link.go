@@ -8,15 +8,15 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/halloweenfruits"
+const aid = "ct/halloweenfruits"
 
 //go:embed halloweenfruits_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Halloween Fruits", LNum: 30, Date: game.Date(2020, 11, 26)},      // see: https://www.slotsmate.com/software/ct-interactive/ct-gaming-halloween-fruits
-		{Prov: "CT Interactive", Name: "The Power of Ramesses", LNum: 30, Date: game.Date(2020, 11, 26)}, // see: https://www.slotsmate.com/software/ct-interactive/the-power-of-ramesses
+		{Prov: "CT", Name: "Halloween Fruits", LNum: 30, Date: game.Date(2020, 11, 26)},      // see: https://www.slotsmate.com/software/ct-interactive/ct-gaming-halloween-fruits
+		{Prov: "CT", Name: "The Power of Ramesses", LNum: 30, Date: game.Date(2020, 11, 26)}, // see: https://www.slotsmate.com/software/ct-interactive/the-power-of-ramesses
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

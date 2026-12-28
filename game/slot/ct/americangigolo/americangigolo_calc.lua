@@ -1,4 +1,4 @@
--- CT Interactive / American Gigolo
+-- CT / American Gigolo
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

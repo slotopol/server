@@ -8,15 +8,15 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/hellshot7s"
+const aid = "ct/hellshot7s"
 
 //go:embed hellshot7s_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Hell's Hot 7's", LNum: 5, Date: game.Date(2025, 6, 30)}, // see: https://www.slotsmate.com/software/ct-interactive/hells-hot-7s
-		{Prov: "CT Interactive", Name: "Hot 7's x2", LNum: 5, Date: game.Date(2020, 4, 9)},      // see: https://www.slotsmate.com/software/ct-interactive/hot-7s-x2
+		{Prov: "CT", Name: "Hell's Hot 7's", LNum: 5, Date: game.Date(2025, 6, 30)}, // see: https://www.slotsmate.com/software/ct-interactive/hells-hot-7s
+		{Prov: "CT", Name: "Hot 7's x2", LNum: 5, Date: game.Date(2020, 4, 9)},      // see: https://www.slotsmate.com/software/ct-interactive/hot-7s-x2
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

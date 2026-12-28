@@ -1,4 +1,4 @@
--- CT Interactive / Tibetan Song
+-- CT / Tibetan Song
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

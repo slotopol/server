@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/nectarofpower"
+const aid = "ct/nectarofpower"
 
 //go:embed nectarofpower_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Nectar of Power", LNum: 30, Date: game.Date(2026, 8, 2)}, // see: https://www.livebet2.com/casino/slots/ct-interactive/nectar-of-power
+		{Prov: "CT", Name: "Nectar of Power", LNum: 30, Date: game.Date(2026, 8, 2)}, // see: https://www.livebet2.com/casino/slots/ct-interactive/nectar-of-power
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

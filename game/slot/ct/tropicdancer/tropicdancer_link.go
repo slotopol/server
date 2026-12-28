@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/tropicdancer"
+const aid = "ct/tropicdancer"
 
 //go:embed tropicdancer_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Tropic Dancer", LNum: 25, Date: game.Date(2014, 1, 21)}, // see: https://www.slotsmate.com/software/ct-interactive/tropic-dancer
+		{Prov: "CT", Name: "Tropic Dancer", LNum: 25, Date: game.Date(2014, 1, 21)}, // see: https://www.slotsmate.com/software/ct-interactive/tropic-dancer
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

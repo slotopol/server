@@ -1,4 +1,4 @@
--- CT Interactive / Double Hot Habanero
+-- CT / Double Hot Habanero
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

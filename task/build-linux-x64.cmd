@@ -9,5 +9,7 @@ for /F "tokens=*" %%g in ('git describe --tags --always') do (set buildvers=%%g)
 for /f "tokens=2 delims==" %%g in ('wmic os get localdatetime /value') do set dt=%%g
 set buildtime=%dt:~0,4%-%dt:~4,2%-%dt:~6,2%T%dt:~8,2%:%dt:~10,2%:%dt:~12,2%.%dt:~15,3%Z
 
-go env -w GOOS=linux GOARCH=amd64 CGO_ENABLED=1
+set GOOS=linux
+set GOARCH=amd64
+set CGO_ENABLED=1
 go build -o %GOPATH%\bin\slot_linux_x64 -v -tags="jsoniter prod full" -buildvcs=false -trimpath -ldflags="-w -s -linkmode external -extldflags -static -X 'github.com/slotopol/server/config.BuildVers=%buildvers%' -X 'github.com/slotopol/server/config.BuildTime=%buildtime%'" %wd%

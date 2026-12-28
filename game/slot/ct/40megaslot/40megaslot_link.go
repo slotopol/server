@@ -8,16 +8,16 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/40megaslot"
+const aid = "ct/40megaslot"
 
 //go:embed 40megaslot_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "40 Mega Slot", LNum: 40, Date: game.Date(2020, 12, 19)},    // see: https://www.slotsmate.com/software/ct-interactive/40-mega-slot
-		{Prov: "CT Interactive", Name: "40 Roosters", LNum: 40, Date: game.Date(2019, 2, 11)},      // see: https://www.slotsmate.com/software/ct-interactive/40-roosters
-		{Prov: "CT Interactive", Name: "40 Shining Coins", LNum: 40, Date: game.Date(2019, 11, 1)}, // see: https://www.livebet2.com/casino/slots/ct-interactive/40-shining-coins
+		{Prov: "CT", Name: "40 Mega Slot", LNum: 40, Date: game.Date(2020, 12, 19)},    // see: https://www.slotsmate.com/software/ct-interactive/40-mega-slot
+		{Prov: "CT", Name: "40 Roosters", LNum: 40, Date: game.Date(2019, 2, 11)},      // see: https://www.slotsmate.com/software/ct-interactive/40-roosters
+		{Prov: "CT", Name: "40 Shining Coins", LNum: 40, Date: game.Date(2019, 11, 1)}, // see: https://www.livebet2.com/casino/slots/ct-interactive/40-shining-coins
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

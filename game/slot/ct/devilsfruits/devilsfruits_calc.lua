@@ -1,4 +1,4 @@
--- CT Interactive / Devil's Fruits
+-- CT / Devil's Fruits
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

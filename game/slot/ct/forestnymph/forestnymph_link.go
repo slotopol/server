@@ -8,15 +8,15 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/forestnymph"
+const aid = "ct/forestnymph"
 
 //go:embed forestnymph_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Forest Nymph", LNum: 15, Date: game.Date(2014, 6, 15)}, // see: https://www.slotsmate.com/software/ct-interactive/forest-nymph
-		{Prov: "CT Interactive", Name: "English Rose", LNum: 15, Date: game.Date(2015, 4, 15)}, // see: https://www.slotsmate.com/software/ct-interactive/english-rose
+		{Prov: "CT", Name: "Forest Nymph", LNum: 15, Date: game.Date(2014, 6, 15)}, // see: https://www.slotsmate.com/software/ct-interactive/forest-nymph
+		{Prov: "CT", Name: "English Rose", LNum: 15, Date: game.Date(2015, 4, 15)}, // see: https://www.slotsmate.com/software/ct-interactive/english-rose
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

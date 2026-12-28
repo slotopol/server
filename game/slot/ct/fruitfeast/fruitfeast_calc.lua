@@ -1,4 +1,4 @@
--- CT Interactive / Fruit Feast
+-- CT / Fruit Feast
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

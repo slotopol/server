@@ -1,4 +1,4 @@
--- CT Interactive / Purple Hot 2
+-- CT / Purple Hot 2
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

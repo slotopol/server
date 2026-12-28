@@ -1,4 +1,4 @@
--- CT Interactive / Disco Babylon
+-- CT / Disco Babylon
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

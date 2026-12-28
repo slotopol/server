@@ -1,4 +1,4 @@
--- CT Interactive / 30 Treasures
+-- CT / 30 Treasures
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

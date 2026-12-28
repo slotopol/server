@@ -8,15 +8,15 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/winfeast"
+const aid = "ct/winfeast"
 
 //go:embed winfeast_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Win Feast", LNum: 20, Date: game.Date(2023, 2, 6)},      // see: https://www.livebet.com/casino/slots/ct-interactive/win-feast
-		{Prov: "CT Interactive", Name: "Treasure Chase", LNum: 20, Date: game.Date(2023, 1, 3)}, // see: https://www.livebet.com/casino/slots/ct-interactive/treasure-chase
+		{Prov: "CT", Name: "Win Feast", LNum: 20, Date: game.Date(2023, 2, 6)},      // see: https://www.livebet.com/casino/slots/ct-interactive/win-feast
+		{Prov: "CT", Name: "Treasure Chase", LNum: 20, Date: game.Date(2023, 1, 3)}, // see: https://www.livebet.com/casino/slots/ct-interactive/treasure-chase
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

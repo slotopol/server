@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/britania"
+const aid = "ct/britania"
 
 //go:embed britania_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Britania", LNum: 20, Date: game.Date(2020, 10, 1)}, // see: https://www.slotsmate.com/software/ct-interactive/britania
+		{Prov: "CT", Name: "Britania", LNum: 20, Date: game.Date(2020, 10, 1)}, // see: https://www.slotsmate.com/software/ct-interactive/britania
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

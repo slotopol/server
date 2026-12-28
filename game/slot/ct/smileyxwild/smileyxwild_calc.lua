@@ -1,4 +1,4 @@
--- CT Interactive / Smiley x Wild
+-- CT / Smiley x Wild
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

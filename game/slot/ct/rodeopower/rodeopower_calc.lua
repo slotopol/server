@@ -1,4 +1,4 @@
--- CT Interactive / Rodeo Power
+-- CT / Rodeo Power
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

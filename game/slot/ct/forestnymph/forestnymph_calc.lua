@@ -1,4 +1,4 @@
--- CT Interactive / Forest Nymph
+-- CT / Forest Nymph
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

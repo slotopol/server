@@ -1,4 +1,4 @@
--- CT Interactive / Wild Hills
+-- CT / Wild Hills
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

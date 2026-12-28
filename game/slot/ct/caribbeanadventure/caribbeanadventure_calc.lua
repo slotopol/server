@@ -1,4 +1,4 @@
--- CT Interactive / Caribbean Adventure
+-- CT / Caribbean Adventure
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

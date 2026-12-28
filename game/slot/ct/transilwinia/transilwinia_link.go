@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/transilwinia"
+const aid = "ct/transilwinia"
 
 //go:embed transilwinia_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "TransilWinia", LNum: 30, Date: game.Date(2023, 10, 2)}, // see: https://www.livebet2.com/casino/slots/ct-interactive/transilwinia
+		{Prov: "CT", Name: "TransilWinia", LNum: 30, Date: game.Date(2023, 10, 2)}, // see: https://www.livebet2.com/casino/slots/ct-interactive/transilwinia
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

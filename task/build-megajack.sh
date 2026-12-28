@@ -3,9 +3,9 @@
 # It produces static C-libraries linkage.
 set -euo pipefail
 
-wd=$(realpath -s "$(dirname "$0")/..")
-mkdir -p "$GOPATH/bin/appdata"
-cp -ruv "$wd/appdata/"* "$GOPATH/bin/appdata"
+# Copy application data
+DST_DIR="$(go env GOPATH)/bin"
+./task/sync-snaps.sh $DST_DIR/appdata
 
 if [[ -z "${BUILDVERS:-}" ]]; then
   BUILDVERS=$(git describe --tags --always)
@@ -22,11 +22,12 @@ if [[ "${TARGETOS}" == "windows" ]]; then
 else
   APPEXT=""
 fi
-go env -w CGO_ENABLED=1
-go build -o "${GOPATH}/bin/slot_${TARGETOS}_${TARGETARCH}_megajack${APPEXT}" -v \
+
+CGO_ENABLED=1
+go build -o "${DST_DIR}/slot_${TARGETOS}_${TARGETARCH}_megajack${APPEXT}" -v \
   -tags="jsoniter prod megajack" \
   -buildvcs=false \
   -trimpath -ldflags="-w -s -linkmode external -extldflags -static \
   -X 'github.com/slotopol/server/config.BuildVers=$BUILDVERS' \
   -X 'github.com/slotopol/server/config.BuildTime=$BUILDTIME'" \
-  $wd
+  .

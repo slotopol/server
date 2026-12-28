@@ -1,4 +1,4 @@
--- CT Interactive / Treasure Kingdom
+-- CT / Treasure Kingdom
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

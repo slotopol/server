@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/treasurekingdom"
+const aid = "ct/treasurekingdom"
 
 //go:embed treasurekingdom_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Treasure Kingdom", LNum: 9, Date: game.Date(2014, 1, 15)}, // see: https://www.slotsmate.com/software/ct-interactive/treasure-kingdom
+		{Prov: "CT", Name: "Treasure Kingdom", LNum: 9, Date: game.Date(2014, 1, 15)}, // see: https://www.slotsmate.com/software/ct-interactive/treasure-kingdom
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

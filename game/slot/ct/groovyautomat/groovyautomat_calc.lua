@@ -1,4 +1,4 @@
--- CT Interactive / Groovy Automat
+-- CT / Groovy Automat
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

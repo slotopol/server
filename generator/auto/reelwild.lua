@@ -9,7 +9,7 @@
 -- path to slotopol executable file, place here others necessary flags
 local exepath = "slot_debug"
 -- provider/gamename
-local gamename = "ctinteractive/magicjewels"
+local gamename = "ct/magicjewels"
 -- object ID, i.e. provider/gamename/rmap or some other
 local objectid = gamename.."/rmap"
 -- relative path from project root to reels generator script

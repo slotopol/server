@@ -1,4 +1,4 @@
--- CT Interactive / 50 Shining Jewels
+-- CT / 50 Shining Jewels
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

@@ -1,4 +1,4 @@
--- CT Interactive / Beetle Star
+-- CT / Beetle Star
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

@@ -8,15 +8,15 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/50shiningjewels"
+const aid = "ct/50shiningjewels"
 
 //go:embed 50shiningjewels_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "50 Shining Jewels", LNum: 50, Date: game.Date(2019, 4, 21)}, // see: https://www.slotsmate.com/software/ct-interactive/50-shining-jewels
-		{Prov: "CT Interactive", Name: "50 Treasures", LNum: 50, Date: game.Date(2020, 12, 20)},     // see: https://www.livebet2.com/casino/slots/ct-interactive/50-treasures
+		{Prov: "CT", Name: "50 Shining Jewels", LNum: 50, Date: game.Date(2019, 4, 21)}, // see: https://www.slotsmate.com/software/ct-interactive/50-shining-jewels
+		{Prov: "CT", Name: "50 Treasures", LNum: 50, Date: game.Date(2020, 12, 20)},     // see: https://www.livebet2.com/casino/slots/ct-interactive/50-treasures
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

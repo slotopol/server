@@ -8,15 +8,15 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/fullofluck"
+const aid = "ct/fullofluck"
 
 //go:embed fullofluck_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Full of Luck", LNum: 15, Date: game.Date(2016, 11, 2)}, // see: https://www.slotsmate.com/software/ct-interactive/full-of-luck
-		{Prov: "CT Interactive", Name: "Aztec Empress", LNum: 15, Date: game.Date(2017, 2, 1)}, // see: https://www.slotsmate.com/software/ct-interactive/aztec-empress
+		{Prov: "CT", Name: "Full of Luck", LNum: 15, Date: game.Date(2016, 11, 2)}, // see: https://www.slotsmate.com/software/ct-interactive/full-of-luck
+		{Prov: "CT", Name: "Aztec Empress", LNum: 15, Date: game.Date(2017, 2, 1)}, // see: https://www.slotsmate.com/software/ct-interactive/aztec-empress
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

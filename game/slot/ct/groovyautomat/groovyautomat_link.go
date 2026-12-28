@@ -8,15 +8,15 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/groovyautomat"
+const aid = "ct/groovyautomat"
 
 //go:embed groovyautomat_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Groovy Automat", LNum: 5, Date: game.Date(2015, 7, 15)}, // see: https://www.slotsmate.com/software/ct-interactive/groovy-automat
-		{Prov: "CT Interactive", Name: "Golden Amulet", LNum: 5, Date: game.Date(2020, 11, 26)}, // see: https://www.slotsmate.com/software/ct-interactive/golden-amulet
+		{Prov: "CT", Name: "Groovy Automat", LNum: 5, Date: game.Date(2015, 7, 15)}, // see: https://www.slotsmate.com/software/ct-interactive/groovy-automat
+		{Prov: "CT", Name: "Golden Amulet", LNum: 5, Date: game.Date(2020, 11, 26)}, // see: https://www.slotsmate.com/software/ct-interactive/golden-amulet
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

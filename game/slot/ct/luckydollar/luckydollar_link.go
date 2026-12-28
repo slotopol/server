@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/luckydollar"
+const aid = "ct/luckydollar"
 
 //go:embed luckydollar_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Lucky Dollar", LNum: 30, Date: game.Date(2018, 4, 13)}, // see: https://www.slotsmate.com/software/ct-interactive/lucky-dollar
+		{Prov: "CT", Name: "Lucky Dollar", LNum: 30, Date: game.Date(2018, 4, 13)}, // see: https://www.slotsmate.com/software/ct-interactive/lucky-dollar
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

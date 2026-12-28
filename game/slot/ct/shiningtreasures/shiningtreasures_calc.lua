@@ -1,4 +1,4 @@
--- CT Interactive / Shining Treasures
+-- CT / Shining Treasures
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

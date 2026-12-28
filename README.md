@@ -20,7 +20,7 @@ total: 359 games, 182 algorithms, 11 providers
 AGT: 65 games
 Aristocrat: 6 games
 BetSoft: 3 games
-CT Interactive: 155 games
+CT: 155 games
 IGT: 5 games
 Megajack: 4 games
 NetEnt: 22 games
@@ -110,7 +110,7 @@ See `slot_debug list -h` with full list of available command line parameters for
 To calculate nearest precise RTP to given value for any game on embedded reels, you can use the command like
 
 ```sh
-slot_debug scan -g=ctinteractive/luckydollar -r=95.0
+slot_debug scan -g=ct/luckydollar -r=95.0
 ```
 
 Some games algorithms contains Lua-scripts with mathematical RTP calculation without full reels brute force, and returns result on a fly.

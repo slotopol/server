@@ -8,19 +8,19 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-var aid = "ctinteractive/mightykraken"
+var aid = "ct/mightykraken"
 
 //go:embed mightykraken_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Mighty Kraken", LNum: 5, Date: game.Date(2020, 11, 25)},    // see: https://www.slotsmate.com/software/ct-interactive/mighty-kraken
-		{Prov: "CT Interactive", Name: "FC Magic", LNum: 5, Date: game.Date(2024, 8, 31)},          // see: https://www.slotsmate.com/software/ct-interactive/fc-magic
-		{Prov: "CT Interactive", Name: "Fruits of Desire", LNum: 5, Date: game.Date(2020, 11, 25)}, // see: https://www.slotsmate.com/software/ct-interactive/fruits-of-desire
-		{Prov: "CT Interactive", Name: "Lucky Clover", LNum: 5, Date: game.Date(2016, 7, 1)},       // see: https://www.slotsmate.com/software/ct-interactive/casino-technology-lucky-clover
-		{Prov: "CT Interactive", Name: "Wonder 7's", LNum: 5, Date: game.Date(2025, 7, 31)},        // see: https://www.slotsmate.com/software/ct-interactive/wonder-7s
-		{Prov: "CT Interactive", Name: "Burning Flower", LNum: 5, Date: game.Date(2025, 11, 16)},   // see: https://www.slotsmate.com/software/ct-interactive/burning-flower
+		{Prov: "CT", Name: "Mighty Kraken", LNum: 5, Date: game.Date(2020, 11, 25)},    // see: https://www.slotsmate.com/software/ct-interactive/mighty-kraken
+		{Prov: "CT", Name: "FC Magic", LNum: 5, Date: game.Date(2024, 8, 31)},          // see: https://www.slotsmate.com/software/ct-interactive/fc-magic
+		{Prov: "CT", Name: "Fruits of Desire", LNum: 5, Date: game.Date(2020, 11, 25)}, // see: https://www.slotsmate.com/software/ct-interactive/fruits-of-desire
+		{Prov: "CT", Name: "Lucky Clover", LNum: 5, Date: game.Date(2016, 7, 1)},       // see: https://www.slotsmate.com/software/ct-interactive/casino-technology-lucky-clover
+		{Prov: "CT", Name: "Wonder 7's", LNum: 5, Date: game.Date(2025, 7, 31)},        // see: https://www.slotsmate.com/software/ct-interactive/wonder-7s
+		{Prov: "CT", Name: "Burning Flower", LNum: 5, Date: game.Date(2025, 11, 16)},   // see: https://www.slotsmate.com/software/ct-interactive/burning-flower
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

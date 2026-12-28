@@ -1,4 +1,4 @@
--- CT Interactive / Wild Clover
+-- CT / Wild Clover
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

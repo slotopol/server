@@ -1,4 +1,4 @@
--- CT Interactive / Purple Fruits
+-- CT / Purple Fruits
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

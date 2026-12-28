@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/magicjewels"
+const aid = "ct/magicjewels"
 
 //go:embed magicjewels_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Magic Jewels", LNum: 25, Date: game.Date(2015, 9, 30)}, // see: https://www.livebet2.com/casino/slots/ct-interactive/magic-jewels
+		{Prov: "CT", Name: "Magic Jewels", LNum: 25, Date: game.Date(2015, 9, 30)}, // see: https://www.livebet2.com/casino/slots/ct-interactive/magic-jewels
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

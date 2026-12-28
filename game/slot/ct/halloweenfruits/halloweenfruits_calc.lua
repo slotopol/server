@@ -1,4 +1,4 @@
--- CT Interactive / Halloween Fruits
+-- CT / Halloween Fruits
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

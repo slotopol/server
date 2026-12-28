@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/columbustreasure"
+const aid = "ct/columbustreasure"
 
 //go:embed columbustreasure_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Columbus Treasure", LNum: 10, Date: game.Date(2017, 10, 5)}, // see: https://www.livebet.com/casino/slots/ct-interactive/columbus-treasure
+		{Prov: "CT", Name: "Columbus Treasure", LNum: 10, Date: game.Date(2017, 10, 5)}, // see: https://www.livebet.com/casino/slots/ct-interactive/columbus-treasure
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

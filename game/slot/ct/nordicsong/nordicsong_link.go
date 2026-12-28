@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/nordicsong"
+const aid = "ct/nordicsong"
 
 //go:embed nordicsong_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Nordic Song", LNum: 25, Date: game.Date(2020, 11, 26)}, // see: https://www.slotsmate.com/software/ct-interactive/nordic-song
+		{Prov: "CT", Name: "Nordic Song", LNum: 25, Date: game.Date(2020, 11, 26)}, // see: https://www.slotsmate.com/software/ct-interactive/nordic-song
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

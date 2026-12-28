@@ -34,11 +34,10 @@ if [[ -z "${OUT_PATH}" ]]; then
 fi
 
 # Copy application data
-APPDATA="$(dirname "$OUT_PATH")/appdata"
-mkdir -p "$APPDATA"
-cp -ruv "./appdata/"* "$APPDATA"
+DST_DIR="$(dirname "$OUT_PATH")/appdata"
+./task/sync-snaps.sh $DST_DIR
 
-go env -w CGO_ENABLED=1
+CGO_ENABLED=1
 go build -o "${OUT_PATH}" -v \
   -tags="jsoniter prod full" \
   -buildvcs=false \

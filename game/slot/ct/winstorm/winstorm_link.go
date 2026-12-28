@@ -8,17 +8,17 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/winstorm"
+const aid = "ct/winstorm"
 
 //go:embed winstorm_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Win Storm", LNum: 30, Date: game.Date(2020, 12, 27)},        // see: https://www.slotsmate.com/software/ct-interactive/win-storm
-		{Prov: "CT Interactive", Name: "Dark Woods", LNum: 30, Date: game.Date(2020, 12, 16)},       // see: https://www.slotsmate.com/software/ct-interactive/dark-woods
-		{Prov: "CT Interactive", Name: "Christmas Storm", LNum: 30, Date: game.Date(2023, 11, 30)},  // see: https://www.livebet2.com/casino/slots/ct-interactive/christmas-storm
-		{Prov: "CT Interactive", Name: "30 Fruitata Wins", LNum: 30, Date: game.Date(2023, 11, 22)}, // see: https://www.livebet2.com/casino/slots/ct-interactive/30-fruitata-wins
+		{Prov: "CT", Name: "Win Storm", LNum: 30, Date: game.Date(2020, 12, 27)},        // see: https://www.slotsmate.com/software/ct-interactive/win-storm
+		{Prov: "CT", Name: "Dark Woods", LNum: 30, Date: game.Date(2020, 12, 16)},       // see: https://www.slotsmate.com/software/ct-interactive/dark-woods
+		{Prov: "CT", Name: "Christmas Storm", LNum: 30, Date: game.Date(2023, 11, 30)},  // see: https://www.livebet2.com/casino/slots/ct-interactive/christmas-storm
+		{Prov: "CT", Name: "30 Fruitata Wins", LNum: 30, Date: game.Date(2023, 11, 22)}, // see: https://www.livebet2.com/casino/slots/ct-interactive/30-fruitata-wins
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

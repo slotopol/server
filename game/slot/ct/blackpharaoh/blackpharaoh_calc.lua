@@ -1,4 +1,4 @@
--- CT Interactive / Black Pharaoh
+-- CT / Black Pharaoh
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

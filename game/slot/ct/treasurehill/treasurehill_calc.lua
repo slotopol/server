@@ -1,4 +1,4 @@
--- CT Interactive / Treasure Hill
+-- CT / Treasure Hill
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

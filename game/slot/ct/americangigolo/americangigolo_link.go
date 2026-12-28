@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/americangigolo"
+const aid = "ct/americangigolo"
 
 //go:embed americangigolo_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "American Gigolo", LNum: 30, Date: game.Date(2015, 11, 13)}, // see: https://www.slotsmate.com/software/ct-interactive/american-gigolo
+		{Prov: "CT", Name: "American Gigolo", LNum: 30, Date: game.Date(2015, 11, 13)}, // see: https://www.slotsmate.com/software/ct-interactive/american-gigolo
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

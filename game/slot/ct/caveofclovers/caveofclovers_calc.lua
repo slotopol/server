@@ -1,4 +1,4 @@
--- CT Interactive / Cave of Clovers
+-- CT / Cave of Clovers
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

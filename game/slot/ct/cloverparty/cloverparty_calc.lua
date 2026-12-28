@@ -1,4 +1,4 @@
--- CT Interactive / Clover Party
+-- CT / Clover Party
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

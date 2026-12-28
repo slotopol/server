@@ -1,4 +1,4 @@
--- CT Interactive / Sapphire Lagoon
+-- CT / Sapphire Lagoon
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

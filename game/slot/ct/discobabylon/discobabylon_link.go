@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/discobabylon"
+const aid = "ct/discobabylon"
 
 //go:embed discobabylon_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Disco Babylon", LNum: 10, Date: game.Date(2013, 6, 15)}, // see: https://www.livebet.com/casino/slots/ct-interactive/disco-babylon
+		{Prov: "CT", Name: "Disco Babylon", LNum: 10, Date: game.Date(2013, 6, 15)}, // see: https://www.livebet.com/casino/slots/ct-interactive/disco-babylon
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

@@ -1,4 +1,4 @@
--- CT Interactive / Alaska Wild
+-- CT / Alaska Wild
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

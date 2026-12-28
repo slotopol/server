@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/100burningbrilliants"
+const aid = "ct/100burningbrilliants"
 
 //go:embed burningbrilliants_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "100 Burning Brilliants", LNum: 100, Date: game.Date(2026, 4, 1)}, // see: https://www.slotsmate.com/software/ct-interactive/100-burning-brilliants
+		{Prov: "CT", Name: "100 Burning Brilliants", LNum: 100, Date: game.Date(2026, 4, 1)}, // see: https://www.slotsmate.com/software/ct-interactive/100-burning-brilliants
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

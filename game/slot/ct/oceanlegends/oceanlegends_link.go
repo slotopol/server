@@ -8,15 +8,15 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/oceanlegends"
+const aid = "ct/oceanlegends"
 
 //go:embed oceanlegends_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Ocean Legends", LNum: 25, Date: game.Date(2019, 3, 11)},          // see: https://www.slotsmate.com/software/ct-interactive/ocean-legends
-		{Prov: "CT Interactive", Name: "The Temple of Astarta", LNum: 25, Date: game.Date(2020, 11, 26)}, // see: https://www.slotsmate.com/software/ct-interactive/the-temple-of-astarta
+		{Prov: "CT", Name: "Ocean Legends", LNum: 25, Date: game.Date(2019, 3, 11)},          // see: https://www.slotsmate.com/software/ct-interactive/ocean-legends
+		{Prov: "CT", Name: "The Temple of Astarta", LNum: 25, Date: game.Date(2020, 11, 26)}, // see: https://www.slotsmate.com/software/ct-interactive/the-temple-of-astarta
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

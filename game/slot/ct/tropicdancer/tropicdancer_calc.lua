@@ -1,4 +1,4 @@
--- CT Interactive / Tropic Dancer
+-- CT / Tropic Dancer
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

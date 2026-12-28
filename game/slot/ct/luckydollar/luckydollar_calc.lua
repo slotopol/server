@@ -1,4 +1,4 @@
--- CT Interactive / Lucky Dollar
+-- CT / Lucky Dollar
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

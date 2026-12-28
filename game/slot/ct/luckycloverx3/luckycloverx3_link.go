@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/luckycloverx3"
+const aid = "ct/luckycloverx3"
 
 //go:embed luckycloverx3_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Lucky Clover x3", LNum: 5, Date: game.Date(2026, 6, 1)}, // see: https://www.livebet.com/casino/slots/ct-interactive/lucky-clover-x3
+		{Prov: "CT", Name: "Lucky Clover x3", LNum: 5, Date: game.Date(2026, 6, 1)}, // see: https://www.livebet.com/casino/slots/ct-interactive/lucky-clover-x3
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

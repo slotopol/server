@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/sapphirelagoon"
+const aid = "ct/sapphirelagoon"
 
 //go:embed sapphirelagoon_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Sapphire Lagoon", LNum: 25, Date: game.Date(2016, 6, 15)}, // see: https://www.slotsmate.com/software/ct-interactive/sapphire-lagoon
+		{Prov: "CT", Name: "Sapphire Lagoon", LNum: 25, Date: game.Date(2016, 6, 15)}, // see: https://www.slotsmate.com/software/ct-interactive/sapphire-lagoon
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/tibetansong"
+const aid = "ct/tibetansong"
 
 //go:embed tibetansong_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Tibetan Song", LNum: 25, Date: game.Date(2020, 11, 26)}, // see: https://www.livebet2.com/casino/slots/ct-interactive/tibetan-song
+		{Prov: "CT", Name: "Tibetan Song", LNum: 25, Date: game.Date(2020, 11, 26)}, // see: https://www.livebet2.com/casino/slots/ct-interactive/tibetan-song
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

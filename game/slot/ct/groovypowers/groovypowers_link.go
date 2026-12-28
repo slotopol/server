@@ -8,15 +8,15 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/groovypowers"
+const aid = "ct/groovypowers"
 
 //go:embed groovypowers_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Groovy Powers", LNum: 20, Date: game.Date(2020, 11, 26)}, // see: https://www.slotsmate.com/software/ct-interactive/groovy-powers
-		{Prov: "CT Interactive", Name: "Space Fruits", LNum: 20, Date: game.Date(2023, 5, 12)},   // see: https://www.slotsmate.com/software/ct-interactive/space-fruits
+		{Prov: "CT", Name: "Groovy Powers", LNum: 20, Date: game.Date(2020, 11, 26)}, // see: https://www.slotsmate.com/software/ct-interactive/groovy-powers
+		{Prov: "CT", Name: "Space Fruits", LNum: 20, Date: game.Date(2023, 5, 12)},   // see: https://www.slotsmate.com/software/ct-interactive/space-fruits
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,

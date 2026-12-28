@@ -1,4 +1,4 @@
--- CT Interactive / Ocean Legends
+-- CT / Ocean Legends
 -- RTP calculation
 
 -- 1. REEL STRIPS DATA

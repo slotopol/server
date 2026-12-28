@@ -8,14 +8,14 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "ctinteractive/penguinparty"
+const aid = "ct/penguinparty"
 
 //go:embed penguinparty_data.yaml
 var data []byte
 
 var Info = game.AlgInfo{
 	Aliases: []game.GameAlias{
-		{Prov: "CT Interactive", Name: "Penguin Party", LNum: 20, Date: game.Date(2014, 7, 2)}, // see: https://www.slotsmate.com/software/ct-interactive/penguin-party
+		{Prov: "CT", Name: "Penguin Party", LNum: 20, Date: game.Date(2014, 7, 2)}, // see: https://www.slotsmate.com/software/ct-interactive/penguin-party
 	},
 	AlgDescr: game.AlgDescr{
 		GT: game.GTslot,
