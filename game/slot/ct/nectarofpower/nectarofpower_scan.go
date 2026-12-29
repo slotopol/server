@@ -2,16 +2,12 @@ package nectarofpower
 
 import (
 	"context"
-	_ "embed"
 	"fmt"
 	"io"
 
 	"github.com/slotopol/server/game"
 	"github.com/slotopol/server/game/slot"
 )
-
-//go:embed nectarofpower_snap.yaml
-var snap []byte
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(1/2) bonus reels calculations\n")
@@ -42,5 +38,4 @@ func init() {
 	game.MakeRouter[aid+"/raw/**"] = func() any {
 		return slot.NewSnapCascade(sn, 5)
 	}
-	game.LoadMap = append(game.LoadMap, snap)
 }

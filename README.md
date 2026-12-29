@@ -118,7 +118,7 @@ Some games algorithms contains Lua-scripts with mathematical RTP calculation wit
 You can provide your own reels sets for any game at external yaml-file with same data structure as it in the sources by command
 
 ```sh
-slot_debug -f=/some/path/reeldev.yaml web
+slot_debug -f=/some/path/devreel.yaml web
 ```
 
 To test gameplay workflow, build [bot](https://github.com/slotopol/bot) as it described, and run some scripts at `script` folder of project. See [readme](https://github.com/slotopol/bot/blob/main/README.md) for details.

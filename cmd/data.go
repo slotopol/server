@@ -19,10 +19,10 @@ const dataLong = "List of data routes for available games. " +
 	"(flag '--noembed') and by load data from external YAML-files (flags '-f')."
 const dataExmp = `Get the list of routes with the loaded data:
   %[1]s data
-Skip embedded data loading and get the list of loaded data from file 'reeldev.yaml':
-  %[1]s --noembed -f=reeldev.yaml data
+Skip embedded data loading and get the list of loaded data from file 'devreel.yaml':
+  %[1]s --noembed -f=devreel.yaml data
 Show loaded data in the list of all available routes:
-  %[1]s -vv --noembed -f=reeldev.yaml data -rl`
+  %[1]s -vv --noembed -f=devreel.yaml data -rl`
 
 // dataCmd represents the `data` command
 var dataCmd = &cobra.Command{

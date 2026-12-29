@@ -37,25 +37,25 @@ func NewStat() *Stat {
 // Raw moment of 1st order µ = S/N (sum of pays by spin) normalized by spin cost.
 func (ss *Stat) RM1() float64 {
 	var cost = ss.Cost()
-	return Em * ss.S() / (float64(ss.A[0].N) * cost)
+	return Em * ss.S() / (ss.N() * cost)
 }
 
 // Raw moment of 2nd order (sum of squares of pays by spin) normalized by spin cost.
 func (ss *Stat) RM2() float64 {
 	var cost = ss.Cost()
-	return Em2 * ss.Q / (float64(ss.A[0].N) * cost * cost)
+	return Em2 * ss.Q() / (ss.N() * cost * cost)
 }
 
 // Raw moment of 3rd order (sum of cubes of pays by spin) normalized by spin cost.
 func (ss *Stat) RM3() float64 {
 	var cost = ss.Cost()
-	return Em3 * ss.S3 / (float64(ss.A[0].N) * cost * cost * cost)
+	return Em3 * ss.S3 / (ss.N() * cost * cost * cost)
 }
 
 // Raw moment of 4th order (sum of 4th powers of pays by spin) normalized by spin cost.
 func (ss *Stat) RM4() float64 {
 	var cost = ss.Cost()
-	return Em4 * ss.S4 / (float64(ss.A[0].N) * cost * cost * cost * cost)
+	return Em4 * ss.S4 / (ss.N() * cost * cost * cost * cost)
 }
 
 // custom parsheet

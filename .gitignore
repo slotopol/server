@@ -38,5 +38,5 @@ go.work.sum
 .vscode/
 
 # Temporary development files
-reeldev*.yaml
+dev*
 TODO*

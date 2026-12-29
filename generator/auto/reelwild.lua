@@ -6,14 +6,12 @@
 
 --- input data begin ---
 
--- path to slotopol executable file, place here others necessary flags
-local exepath = "slot_debug"
 -- provider/gamename
-local gamename = "ct/magicjewels"
+local aid = "ct/magicjewels"
 -- object ID, i.e. provider/gamename/rmap or some other
-local objectid = gamename.."/rmap"
+local objectid = aid.."/rmap"
 -- relative path from project root to reels generator script
-local gamescript = "generator/prov/ct/magicjewels.lua"
+local gamescript = "generator/prov/"..aid..".lua"
 -- number of reels at videoslot
 local reelnum = 5
 -- true if should be generated bonus reels set, false for base game
@@ -23,14 +21,16 @@ local N = 100
 -- RTP granulation, can be 0.5, 1.0, 2.0
 local gran = 1.0
 
+-- path to slotopol executable file
+local exepath = "slot_debug"
 -- temporary yaml file to check up by scanner
 local genfile = (os.getenv("TEMP") or os.getenv("TMP") or os.getenv("TMPDIR")).."/reelgen.yaml"
 -- final yaml file name and path
-local devfile = os.getenv("GOPATH").."/bin/reeldev.yaml"
+local devfile = os.getenv("GOPATH").."/bin/devreel.yaml"
 -- external YAML files list, must have at least genfile at the end of list
 local extfiles = {
-	"reeldev-org.yaml",
-	"reeldev-snap.yaml",
+	"devreel-org.yaml",
+	"devreel-snap.yaml",
 	genfile,
 }
 
@@ -42,9 +42,15 @@ assert(type(reelgen) == "function", "reels generator function 'reelgen' does not
 
 local keypool = {}
 
-local cl = nil -- string with command line parameters
-local clfmt = "%s --noembed -f=\"%s\" scan -g=\"%s\" -r=50 --cache --cm" -- command line format
-cl = string.format(clfmt, exepath, table.concat(extfiles, "\" -f=\""), gamename)
+-- switch the console to UTF8 (relevant for Windows)
+if package.config:sub(1, 1) == "\\" then
+	os.execute("chcp 65001 > nul")
+end
+
+-- command line format
+local clfmt = "%s --noembed -f=\"%s\" scan -g=\"%s\" -r=50 --cache --cm"
+-- string with command line parameters
+local cl = string.format(clfmt, exepath, table.concat(extfiles, "\" -f=\""), aid)
 print("running command: "..cl)
 
 local function generate()

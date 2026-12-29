@@ -192,14 +192,15 @@ func (sp *StatPage) Update(wins Wins) (pay float64, tf int, tb int) {
 
 type StatSnap struct {
 	EC uint64 `yaml:"EC,omitempty"` // error count, number of spins with errors
-	// Distribution histogram
-	Bd [6]float64 `yaml:"Bd"` // bets of distribution (0, 1x, 5x, 20x, 100x, >100x of spin cost)
-	Cd [6]uint64  `yaml:"Cd"` // counts of spins with 0, 1x, 5x, 20x, 100x, >100x pays
-	Sd [6]float64 `yaml:"Sd"` // sum of pays spins with 0, 1x, 5x, 20x, 100x, >100x pays
-	// Raw moments of the 1st, 2nd, 3rd and 4th orders
-	Q   float64 `yaml:"Q"`             // Σ(pay * pay)
-	S3  float64 `yaml:"S3"`            // Σ(pay * pay * pay)
-	S4  float64 `yaml:"S4"`            // Σ(pay * pay * pay * pay)
+	// Distribution histogram (0, 1x, 5x, 20x, 100x, >100x of spin cost)
+	Bd [6]float64 `yaml:"Bd"` // bets of distribution histogram
+	Cd [6]uint64  `yaml:"Cd"` // counts of spins with distribution
+	Sd [6]float64 `yaml:"Sd"` // Σ(pay) of spins with distribution
+	Qd [6]float64 `yaml:"Qd"` // Σ(pay * pay) of spins with distribution
+	// Raw moments of the 3rd and 4th orders
+	S3 float64 `yaml:"S3"` // Σ(pay * pay * pay)
+	S4 float64 `yaml:"S4"` // Σ(pay * pay * pay * pay)
+	// For spins that trigger events with own dispersion
 	Stf float64 `yaml:"Stf,omitempty"` // for triggered freegames spins, ∑(pay)
 	Stb float64 `yaml:"Stb,omitempty"` // for triggered bonus spins, ∑(pay)
 	// Pages
@@ -278,8 +279,8 @@ func (ss *StatSnap) Add(as Simulator) {
 	for i := range 6 {
 		ss.Cd[i] += op.Cd[i]
 		ss.Sd[i] += op.Sd[i]
+		ss.Qd[i] += op.Qd[i]
 	}
-	ss.Q += op.Q
 	ss.S3 += op.S3
 	ss.S4 += op.S4
 	ss.Stf += op.Stf
@@ -312,7 +313,7 @@ func (ss *StatSnap) RM1() float64 {
 // Raw moment of 2nd order (sum of squares of pays by spin) normalized by spin cost.
 func (ss *StatSnap) RM2() float64 {
 	var cost = ss.Cost()
-	return ss.Q / (ss.N() * cost * cost)
+	return ss.Q() / (ss.N() * cost * cost)
 }
 
 // Raw moment of 3rd order (sum of cubes of pays by spin) normalized by spin cost.
@@ -410,9 +411,14 @@ func (ss *StatSnap) SymPays(sym Sym) (sum float64) {
 	return
 }
 
-// S returns sum of pays by all symbols and bonuses.
-func (ss *StatSnap) S() (sum float64) {
+// S returns Σ(pay) by all symbols and bonuses.
+func (ss *StatSnap) S() float64 {
 	return ss.Sd[1] + ss.Sd[2] + ss.Sd[3] + ss.Sd[4] + ss.Sd[5]
+}
+
+// Q returns Σ(pay * pay) by all symbols and bonuses.
+func (ss *StatSnap) Q() float64 {
+	return ss.Qd[1] + ss.Qd[2] + ss.Qd[3] + ss.Qd[4] + ss.Qd[5]
 }
 
 // CascNum returns number of reshuffles with given cascade number
@@ -521,7 +527,28 @@ func (ss *StatSnap) Simulate(g SlotGeneric, wins *Wins, mrtp float64) {
 		var q = pay * pay
 		var s3 = q * pay
 		var s4 = s3 * pay
-		ss.Q += q
+		switch {
+		case pay <= ss.Bd[1]:
+			ss.Cd[1]++
+			ss.Sd[1] += pay
+			ss.Qd[1] += q
+		case pay <= ss.Bd[2]:
+			ss.Cd[2]++
+			ss.Sd[2] += pay
+			ss.Qd[2] += q
+		case pay <= ss.Bd[3]:
+			ss.Cd[3]++
+			ss.Sd[3] += pay
+			ss.Qd[3] += q
+		case pay <= ss.Bd[4]:
+			ss.Cd[4]++
+			ss.Sd[4] += pay
+			ss.Qd[4] += q
+		default:
+			ss.Cd[5]++
+			ss.Sd[5] += pay
+			ss.Qd[5] += q
+		}
 		ss.S3 += s3
 		ss.S4 += s4
 		if tf > 0 {
@@ -529,23 +556,6 @@ func (ss *StatSnap) Simulate(g SlotGeneric, wins *Wins, mrtp float64) {
 		}
 		if tb > 0 {
 			ss.Stb += pay * float64(tb)
-		}
-		switch {
-		case pay <= ss.Bd[1]:
-			ss.Cd[1]++
-			ss.Sd[1] += pay
-		case pay <= ss.Bd[2]:
-			ss.Cd[2]++
-			ss.Sd[2] += pay
-		case pay <= ss.Bd[3]:
-			ss.Cd[3]++
-			ss.Sd[3] += pay
-		case pay <= ss.Bd[4]:
-			ss.Cd[4]++
-			ss.Sd[4] += pay
-		default:
-			ss.Cd[5]++
-			ss.Sd[5] += pay
 		}
 	} else {
 		ss.Cd[0]++

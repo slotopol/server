@@ -4,14 +4,16 @@
 
 --- input data begin ---
 
+-- provider/gamename
+local aid = "novomatic/sizzlinghot"
 -- reels number
 local sx = 5
 -- data router ID for bonus reels if it has
 local bonid = nil
 -- data router ID for regular reels map
-local regid = "novomatic/sizzlinghot/reel"
+local regid = aid.."/rmap"
 -- full path to YAML file with reels data
-local yamlfile = "reeldev.yaml"
+local yamlfile = "devreel.yaml"
 -- full path to calculation script
 local calcscript = "game/slot/novomatic/sizzlinghot/sizzlinghot_calc.lua"
 -- percent key pointed to regular reels to calculate
