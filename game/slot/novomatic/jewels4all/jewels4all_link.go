@@ -8,6 +8,8 @@ import (
 	"github.com/slotopol/server/game"
 )
 
+const aid = "novomatic/jewels4all"
+
 //go:embed jewels4all_data.yaml
 var data []byte
 
@@ -35,7 +37,7 @@ var Info = game.AlgInfo{
 
 func init() {
 	Info.SetupFactory(func(sel int) game.Gamble { return NewGame(sel) }, CalcStat)
-	game.DataRouter["novomatic/jewels4all/reel"] = &Reels
-	game.DataRouter["novomatic/jewels4all/chance"] = &ChanceMap
+	game.DataRouter[aid+"/reel"] = &Reels
+	game.DataRouter[aid+"/chance"] = &ChanceMap
 	game.LoadMap = append(game.LoadMap, data)
 }

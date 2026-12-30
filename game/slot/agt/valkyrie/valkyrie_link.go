@@ -8,6 +8,8 @@ import (
 	"github.com/slotopol/server/game"
 )
 
+const aid = "agt/valkyrie"
+
 //go:embed valkyrie_data.yaml
 var data []byte
 
@@ -38,7 +40,7 @@ var Info = game.AlgInfo{
 
 func init() {
 	Info.SetupFactory(func(sel int) game.Gamble { return NewGame(sel) }, CalcStat)
-	game.DataRouter["agt/valkyrie/big"] = &ReelBig
-	game.DataRouter["agt/valkyrie/rmap"] = &ReelsMap
+	game.DataRouter[aid+"/big"] = &ReelBig
+	game.DataRouter[aid+"/rmap"] = &ReelsMap
 	game.LoadMap = append(game.LoadMap, data)
 }

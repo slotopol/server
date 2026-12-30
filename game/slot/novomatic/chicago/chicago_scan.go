@@ -68,11 +68,18 @@ func Parsheet(w io.Writer, sp *slot.ScanPar, s slot.MathSimulator) (float64, flo
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
-	var s = slot.NewSnapFlat(sn, 5)
+	var id = slot.RawLID(aid, sp, ReelsMap)
+	var s = slot.GetSnap(id, sp)
 
 	var calc = func(w io.Writer) (float64, float64) {
 		return Parsheet(w, sp, s)
 	}
 
 	return slot.ScanReels(ctx, sp, s, g, calc)
+}
+
+func init() {
+	slot.MakeRouter[aid+"/raw/**"] = func() any {
+		return slot.NewSnapFlat(sn, 5)
+	}
 }

@@ -12,9 +12,10 @@ import (
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(1/2) bonus reels calculations\n")
 	var gf = NewGame()
-	var sf = slot.NewSnapFlat(sn, 5)
 	gf.FSR = 15 // set free spins mode
 	gf.M = 1
+	var idf = aid + "/raw/bon"
+	var sf = slot.GetSnap(idf, sp)
 	var calcf = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_simple(w, sp.Affix(), sf)
 	}
@@ -26,7 +27,9 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 
 	fmt.Printf("\n(2/2) regular reels calculations\n")
 	var gr = NewGame()
-	var sr = slot.NewSnapFlat(sn, 5).MakeSym(scat, 6)
+	var idr = slot.RawRegID(aid, sp, ReelsMap)
+	var sr = slot.GetSnap(idr, sp)
+	var ssr = sr.(*slot.StatSnap)
 	// custom parsheet
 	var calcr = func(w io.Writer) (float64, float64) {
 		// bonus reels parameters
@@ -37,7 +40,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		// calculation
 		var Pfg, PLm, PLm2, PL2m2 float64
 		for i := range 6 {
-			var Pfgi = float64(sr.A[0].C[scat-1][i]) / Nr
+			var Pfgi = float64(ssr.A[0].C[scat-1][i]) / Nr
 			var L = float64(ScatFreespin[i])
 			var m = float64(FreeMult[i])
 			var plm = Pfgi * L * m
@@ -57,4 +60,13 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		return rtp, D
 	}
 	return slot.ScanReels(ctx, sp, sr, gr, calcr)
+}
+
+func init() {
+	slot.MakeRouter[aid+"/raw/bon/**"] = func() any {
+		return slot.NewSnapFlat(sn, 5)
+	}
+	slot.MakeRouter[aid+"/raw/reg/**"] = func() any {
+		return slot.NewSnapFlat(sn, 5).MakeSym(scat, 6)
+	}
 }

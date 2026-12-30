@@ -8,6 +8,8 @@ import (
 	"github.com/slotopol/server/game"
 )
 
+const aid = "novomatic/ultrasevens"
+
 //go:embed ultrasevens_data.yaml
 var data []byte
 
@@ -35,7 +37,7 @@ var Info = game.AlgInfo{
 
 func init() {
 	Info.SetupFactory(func(sel int) game.Gamble { return NewGame(sel) }, CalcStat)
-	game.DataRouter["novomatic/ultrasevens/rmap"] = &ReelsMap
-	game.DataRouter["novomatic/ultrasevens/jack"] = &JackMap
+	game.DataRouter[aid+"/rmap"] = &ReelsMap
+	game.DataRouter[aid+"/jack"] = &JackMap
 	game.LoadMap = append(game.LoadMap, data)
 }

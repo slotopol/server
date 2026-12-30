@@ -8,6 +8,8 @@ import (
 	"github.com/slotopol/server/game"
 )
 
+const aid = "novomatic/cashfarm"
+
 //go:embed cashfarm_data.yaml
 var data []byte
 
@@ -36,6 +38,6 @@ var Info = game.AlgInfo{
 
 func init() {
 	Info.SetupFactory(func(sel int) game.Gamble { return NewGame() }, CalcStat)
-	game.DataRouter["novomatic/cashfarm/rmap"] = &ReelsMap
+	game.DataRouter[aid+"/rmap"] = &ReelsMap
 	game.LoadMap = append(game.LoadMap, data)
 }

@@ -83,9 +83,13 @@ func calculateInitialSpin(mu0, d0, p2, p3, p4 float64, E, G map[int]float64) (fl
 
 func wcsym(wc bool) byte {
 	if wc {
-		return '*'
+		return '1'
 	}
-	return '-'
+	return '0'
+}
+
+func RawLID(aid string, sp *slot.ScanPar, wc2, wc3, wc4 bool) string {
+	return fmt.Sprintf(aid+"/raw/%d/%c%c%c", sp.Sel, wcsym(wc2), wcsym(wc3), wcsym(wc4))
 }
 
 // custom parsheet
@@ -100,7 +104,8 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (rtp, D float64) {
 
 		fmt.Printf("\n(%d/8) calculations of star combinations [%c%c%c]\n", mask+1, wcsym(wc2), wcsym(wc3), wcsym(wc4))
 		var g = NewGame(sp.Sel)
-		var s = slot.NewSnapFlat(sn, 5)
+		var id = RawLID(aid, sp, wc2, wc3, wc4)
+		var s = slot.GetSnap(id, sp)
 		if wc2 {
 			g.PRW[1] = 1
 		}
@@ -158,4 +163,10 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (rtp, D float64) {
 	var w = os.Stdout
 	slot.Print_all(w, sp, sr, rtp, D)
 	return rtp, D
+}
+
+func init() {
+	slot.MakeRouter[aid+"/raw/**"] = func() any {
+		return slot.NewSnapFlat(sn, 5)
+	}
 }

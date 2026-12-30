@@ -33,9 +33,10 @@ func (s *Stat) FGC() (Cfg, Cfs, Qfs float64) {
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	fmt.Printf("\n(1/2) bonus reels calculations\n")
 	var gf = NewGame(sp.Sel)
-	var sf = NewStat()
 	gf.FSR = 35 // set free spins mode
 	gf.TS = scat1
+	var idf = slot.RawBonID(aid, sp)
+	var sf = slot.GetSnap(idf, sp)
 	var calcf = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_singlereelrecur(w, sp.Affix(), sf, 1)
 	}
@@ -47,9 +48,16 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 
 	fmt.Printf("\n(2/2) regular reels calculations\n")
 	var gr = NewGame(sp.Sel)
-	var sr = NewStat()
+	var idr = slot.RawRegLID(aid, sp, ReelsMap)
+	var sr = slot.GetSnap(idr, sp)
 	var calcr = func(w io.Writer) (float64, float64) {
 		return slot.Parsheet_dualreelrecur(w, sp, sr, sf)
 	}
 	return slot.ScanReels(ctx, sp, sr, gr, calcr)
+}
+
+func init() {
+	slot.MakeRouter[aid+"/raw/**"] = func() any {
+		return NewStat()
+	}
 }

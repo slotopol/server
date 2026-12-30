@@ -8,6 +8,8 @@ import (
 	"github.com/slotopol/server/game"
 )
 
+const aid = "novomatic/kingsjester"
+
 //go:embed kingsjester_data.yaml
 var data []byte
 
@@ -38,7 +40,7 @@ var Info = game.AlgInfo{
 
 func init() {
 	Info.SetupFactory(func(sel int) game.Gamble { return NewGame(sel) }, CalcStat)
-	game.DataRouter["novomatic/kingsjester/rmap"] = &ReelsMap
-	game.DataRouter["novomatic/kingsjester/jack"] = &JackMap
+	game.DataRouter[aid+"/rmap"] = &ReelsMap
+	game.DataRouter[aid+"/jack"] = &JackMap
 	game.LoadMap = append(game.LoadMap, data)
 }

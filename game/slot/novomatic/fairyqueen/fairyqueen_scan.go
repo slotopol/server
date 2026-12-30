@@ -106,6 +106,10 @@ func BruteForce5x3es3(ctx context.Context, sp *slot.ScanPar, s slot.Simulator, g
 	}
 }
 
+func RawBonID(aid string, sp *slot.ScanPar, es slot.Sym) string {
+	return fmt.Sprintf(aid+"/raw/bon/%d/%d", sp.Sel, es)
+}
+
 func ScanReelsBon(ctx context.Context, sp *slot.ScanPar,
 	ss slot.Simulator, g *Game, calc slot.CalcFunc) (float64, float64) {
 	var ctx2, cancel2 = context.WithCancel(ctx)
@@ -227,7 +231,8 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 				gf.SetSym(x, 3, 0)
 			}
 		}
-		var s = slot.NewSnapFlat(sn, 5)
+		var id = RawBonID(aid, sp, es)
+		var s = slot.GetSnap(id, sp)
 		sf[es-1] = s
 		var calcf = func(w io.Writer) (float64, float64) {
 			if sp.IsMain() {
@@ -242,11 +247,18 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	stage++
 	fmt.Printf("\n(%d/%d) regular reels calculations\n", stage, sn)
 	var gr = NewGame(sp.Sel)
-	var sr = slot.NewSnapFlat(sn, 5)
+	var idr = slot.RawRegLID(aid, sp, ReelsMap)
+	var sr = slot.GetSnap(idr, sp)
 
 	var calc = func(w io.Writer) (float64, float64) {
 		return Parsheet(w, sp, sr, sf)
 	}
 
 	return slot.ScanReels(ctx, sp, sr, gr, calc)
+}
+
+func init() {
+	slot.MakeRouter[aid+"/raw/**"] = func() any {
+		return slot.NewSnapFlat(sn, 5)
+	}
 }

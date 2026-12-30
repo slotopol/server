@@ -9,6 +9,10 @@ import (
 	"github.com/slotopol/server/game/slot"
 )
 
+func RawBonID(aid string, sp *slot.ScanPar, es slot.Sym) string {
+	return fmt.Sprintf(aid+"/raw/bon/%d/%d", sp.Sel, es)
+}
+
 func CalcStatBon(ctx context.Context, sp *slot.ScanPar, s slot.Simulator, es slot.Sym) (float64, float64) {
 	var g = NewGame(sp.Sel)
 	g.FSR = 10 // set free spins mode
@@ -28,7 +32,8 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var es slot.Sym
 	for es = 1; es < wsc; es++ {
 		fmt.Printf("\n(%d/10) calculations for expanding symbol [%d]\n", es, es)
-		var s = slot.NewSnapFlat(sn, 5)
+		var id = RawBonID(aid, sp, es)
+		var s = slot.GetSnap(id, sp)
 		var rtpi, _ = CalcStatBon(ctx, sp, s, es)
 		if ctx.Err() != nil {
 			return 0, 0
@@ -50,7 +55,8 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var Ebon = (L * sq) * µB
 
 	fmt.Printf("\n(10/10) regular reels calculations\n")
-	var sr = slot.NewSnapFlat(sn, 5)
+	var idr = slot.RawRegLID(aid, sp, ReelsMap)
+	var sr = slot.GetSnap(idr, sp)
 	var calc = func(w io.Writer) (float64, float64) {
 		var µr, Dsymr = slot.EvD(sr)
 		var Pfg, qr, _ = slot.Efs(sr)
@@ -67,4 +73,10 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		return rtp, D
 	}
 	return slot.ScanReels(ctx, sp, sr, g, calc)
+}
+
+func init() {
+	slot.MakeRouter[aid+"/raw/**"] = func() any {
+		return slot.NewSnapFlat(sn, 5)
+	}
 }

@@ -8,6 +8,8 @@ import (
 	"github.com/slotopol/server/game"
 )
 
+const aid = "novomatic/secretelixir"
+
 //go:embed secretelixir_data.yaml
 var data []byte
 
@@ -40,7 +42,7 @@ var Info = game.AlgInfo{
 
 func init() {
 	Info.SetupFactory(func(sel int) game.Gamble { return NewGame(sel) }, CalcStat)
-	game.DataRouter["novomatic/secretelixir/bon"] = &ReelsBon
-	game.DataRouter["novomatic/secretelixir/rmap"] = &ReelsMap
+	game.DataRouter[aid+"/bon"] = &ReelsBon
+	game.DataRouter[aid+"/rmap"] = &ReelsMap
 	game.LoadMap = append(game.LoadMap, data)
 }

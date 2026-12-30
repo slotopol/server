@@ -11,7 +11,8 @@ import (
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
-	var s = slot.NewSnapFlat(sn, 5)
+	var id = slot.RawLID(aid, sp, ReelsMap)
+	var s = slot.GetSnap(id, sp)
 	// custom parsheet
 	var r3 = g.GetReels(sp.MRTP)[2]
 	var njb float64
@@ -23,9 +24,8 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var Pjb = njb * 3 / float64(len(r3))
 	const L = 10.0
 	var calc = func(w io.Writer) (float64, float64) {
-		var N = s.N()
 		var µ, Dsym = slot.EvD(s)
-		var HRfg = s.Cfg() / N
+		var HRfg, _, _ = slot.Efs(s)
 		var p = Pjb
 		var mjb = (math.Pow(1+p, L) - 1) / p
 		var md = math.Pow(1+3*p, L)
@@ -44,4 +44,10 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 		return rtp, D
 	}
 	return slot.ScanReels(ctx, sp, s, g, calc)
+}
+
+func init() {
+	slot.MakeRouter[aid+"/raw/**"] = func() any {
+		return slot.NewSnapFlat(sn, 5)
+	}
 }
