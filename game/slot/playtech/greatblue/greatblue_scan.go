@@ -28,13 +28,13 @@ var combs = []struct {
 
 func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	var g = NewGame(sp.Sel)
-	var s = slot.NewSnapFlat(sn, 5)
+	var id = slot.RawLID(aid, sp, ReelsMap)
+	var s = slot.GetSnap(id, sp)
 
 	// custom parsheet
 	var calc = func(w io.Writer) (float64, float64) {
-		var N = s.N()
 		var µ, Dsym = slot.EvD(s)
-		var Pfg = float64(s.A[0].Cfg) / N
+		var Pfg, _, _ = slot.Efs(s)
 		var q = Pfg * 15
 		var sq = 1 / (1 - q)
 		var ΣmN, Σm2N2, ΣV float64
@@ -60,4 +60,10 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 	}
 
 	return slot.ScanReels(ctx, sp, s, g, calc)
+}
+
+func init() {
+	slot.MakeRouter[aid+"/raw/**"] = func() any {
+		return slot.NewSnapFlat(sn, 5)
+	}
 }

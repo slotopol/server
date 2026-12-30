@@ -8,6 +8,8 @@ import (
 	"github.com/slotopol/server/game"
 )
 
+const aid = "netent/simsalabim"
+
 //go:embed simsalabim_data.yaml
 var data []byte
 
@@ -39,7 +41,7 @@ var Info = game.AlgInfo{
 
 func init() {
 	Info.SetupFactory(func(sel int) game.Gamble { return NewGame(sel) }, CalcStatReg)
-	game.DataRouter["netent/simsalabim/bon"] = &ReelsBon
-	game.DataRouter["netent/simsalabim/rmap"] = &ReelsMap
+	game.DataRouter[aid+"/bon"] = &ReelsBon
+	game.DataRouter[aid+"/rmap"] = &ReelsMap
 	game.LoadMap = append(game.LoadMap, data)
 }

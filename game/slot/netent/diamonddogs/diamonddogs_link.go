@@ -8,6 +8,8 @@ import (
 	"github.com/slotopol/server/game"
 )
 
+const aid = "netent/diamonddogs"
+
 //go:embed diamonddogs_data.yaml
 var data []byte
 
@@ -40,7 +42,7 @@ var Info = game.AlgInfo{
 
 func init() {
 	Info.SetupFactory(func(sel int) game.Gamble { return NewGame(sel) }, CalcStatReg)
-	game.DataRouter["netent/diamonddogs/bon"] = &ReelsBon
-	game.DataRouter["netent/diamonddogs/rmap"] = &ReelsMap
+	game.DataRouter[aid+"/bon"] = &ReelsBon
+	game.DataRouter[aid+"/rmap"] = &ReelsMap
 	game.LoadMap = append(game.LoadMap, data)
 }

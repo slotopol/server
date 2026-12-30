@@ -8,6 +8,8 @@ import (
 	"github.com/slotopol/server/game"
 )
 
+const aid = "netent/spellcast"
+
 //go:embed spellcast_data.yaml
 var data []byte
 
@@ -39,6 +41,6 @@ var Info = game.AlgInfo{
 
 func init() {
 	Info.SetupFactory(func(sel int) game.Gamble { return NewGame(sel) }, CalcStat)
-	game.DataRouter["netent/spellcast/rmap"] = &ReelsMap
+	game.DataRouter[aid+"/rmap"] = &ReelsMap
 	game.LoadMap = append(game.LoadMap, data)
 }

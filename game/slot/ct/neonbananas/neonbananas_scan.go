@@ -4,7 +4,6 @@ import (
 	"context"
 	"io"
 
-	"github.com/slotopol/server/game"
 	"github.com/slotopol/server/game/slot"
 )
 
@@ -39,7 +38,7 @@ func CalcStat(ctx context.Context, sp *slot.ScanPar) (float64, float64) {
 }
 
 func init() {
-	game.MakeRouter[aid+"/raw/**"] = func() any {
+	slot.MakeRouter[aid+"/raw/**"] = func() any {
 		return slot.NewStatSnap(1, sn, 5, lsb6, 0).MakeSym(scat2, 6)
 	}
 }

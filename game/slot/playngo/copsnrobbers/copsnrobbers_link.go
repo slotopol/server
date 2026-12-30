@@ -8,6 +8,8 @@ import (
 	"github.com/slotopol/server/game"
 )
 
+const aid = "playngo/copsnrobbers"
+
 //go:embed copsnrobbers_data.yaml
 var data []byte
 
@@ -40,7 +42,7 @@ var Info = game.AlgInfo{
 
 func init() {
 	Info.SetupFactory(func(sel int) game.Gamble { return NewGame(sel) }, CalcStat)
-	game.DataRouter["playngo/copsnrobbers/bon"] = &ReelsBon
-	game.DataRouter["playngo/copsnrobbers/rmap"] = &ReelsMap
+	game.DataRouter[aid+"/bon"] = &ReelsBon
+	game.DataRouter[aid+"/rmap"] = &ReelsMap
 	game.LoadMap = append(game.LoadMap, data)
 }

@@ -54,6 +54,8 @@ type MathSimulator interface {
 
 type ScanPar = game.ScanPar
 
+var MakeRouter = game.MakeRouter
+
 // Returns plain math expectation (µ = S/N) and base dispersion (D = Q/N - µ*µ).
 func EvD(s MathSimulator) (µ, D float64) {
 	µ = s.RM1()
