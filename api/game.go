@@ -28,10 +28,10 @@ func ApiGameList(c *gin.Context) {
 		Sort    bool     `json:"sort" yaml:"sort" xml:"sort" form:"sort"`
 	}
 	var ret struct {
-		XMLName xml.Name         `json:"-" yaml:"-" xml:"ret"`
-		List    []*game.GameInfo `json:"list" yaml:"list" xml:"list>gi"`
-		AlgNum  int              `json:"algnum" yaml:"algnum" xml:"algnum"`
-		PrvNum  int              `json:"prvnum" yaml:"prvnum" xml:"prvnum"`
+		XMLName xml.Name        `json:"-" yaml:"-" xml:"ret"`
+		List    []game.GameInfo `json:"list" yaml:"list" xml:"list>gi"`
+		AlgNum  int             `json:"algnum" yaml:"algnum" xml:"algnum"`
+		PrvNum  int             `json:"prvnum" yaml:"prvnum" xml:"prvnum"`
 	}
 
 	if err = c.ShouldBind(&arg); err != nil {
@@ -71,14 +71,20 @@ func ApiGameList(c *gin.Context) {
 		fexclist = append(fexclist, flist)
 	}
 
-	var alg = map[*game.AlgDescr]int{}
+	var alg = map[*game.AlgInfo]int{}
 	var prov = map[string]int{}
-	var gamelist = make([]*game.GameInfo, 0, 256)
-	for _, gi := range game.InfoMap {
-		if game.Passes(gi, finclist, fexclist) {
-			alg[gi.AlgDescr]++
-			prov[util.ToID(gi.Prov)]++
-			gamelist = append(gamelist, gi)
+	var gamelist = make([]game.GameInfo, 0, 256)
+	for _, ai := range game.AlgList {
+		for _, a := range ai.Aliases {
+			var gi = game.GameInfo{
+				GameAlias: a,
+				AlgDescr:  &ai.AlgDescr,
+			}
+			if game.Passes(&gi, finclist, fexclist) {
+				alg[ai]++
+				prov[util.ToID(gi.Prov)]++
+				gamelist = append(gamelist, gi)
+			}
 		}
 	}
 
@@ -316,8 +322,8 @@ func ApiGameRtpGet(c *gin.Context) {
 		return
 	}
 
-	var gi *game.GameInfo
-	if gi, ok = game.InfoMap[scene.Alias]; !ok {
+	var ai *game.AlgInfo
+	if ai, ok = game.AlgMap[scene.Alias]; !ok {
 		Ret500(c, AEC_game_rtpget_noinfo, ErrBadAlias)
 		return
 	}
@@ -341,7 +347,7 @@ func ApiGameRtpGet(c *gin.Context) {
 	}
 
 	ret.MRTP = core.GetRTP(user, club)
-	ret.RTP = gi.FindClosest(ret.MRTP)
+	ret.RTP = ai.FindClosest(ret.MRTP)
 
 	RetOk(c, ret)
 }

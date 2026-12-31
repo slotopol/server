@@ -7,6 +7,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"strings"
 
 	"github.com/slotopol/server/game"
 )
@@ -132,8 +133,19 @@ func ScanReels(ctx context.Context,
 }
 
 func GetSnap(id string, sp *ScanPar) Simulator {
-	if d, ok := game.DataLoaded[id]; ok && sp.Cache {
-		return d.(Simulator)
+	if sp.Cache {
+		var p1 = strings.IndexByte(id, '/')
+		var p2 = p1 + 1 + strings.IndexByte(id[p1+1:], '/')
+		var root = id[:p2]
+		var suff = id[p2:]
+		var ai = game.AlgMap[root]
+		for _, a := range ai.Aliases {
+			var aid = a.ID()
+			var rid = aid + suff
+			if d, ok := game.DataLoaded[rid]; ok {
+				return d.(Simulator)
+			}
+		}
 	}
 	if d, ok := game.Routed(id); ok {
 		return d.(Simulator)

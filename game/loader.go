@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/bmatcuk/doublestar/v4"
 	"go.yaml.in/yaml/v3"
@@ -27,13 +28,22 @@ func Routed(id string) (obj any, ok bool) {
 		return
 	}
 	var err error
-	for pattern, f := range MakeRouter {
-		if ok, err = doublestar.Match(pattern, id); ok {
-			obj = f()
-			return
-		}
-		if err != nil {
-			panic(err)
+	var p1 = strings.IndexByte(id, '/')
+	var p2 = p1 + 1 + strings.IndexByte(id[p1+1:], '/')
+	var root = id[:p2]
+	var suff = id[p2:]
+	var ai = AlgMap[root]
+	for _, a := range ai.Aliases {
+		var aid = a.ID()
+		var rid = aid + suff
+		for pattern, f := range MakeRouter {
+			if ok, err = doublestar.Match(pattern, rid); ok {
+				obj = f()
+				return
+			}
+			if err != nil {
+				panic(err)
+			}
 		}
 	}
 	return

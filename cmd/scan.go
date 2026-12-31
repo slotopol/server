@@ -20,7 +20,9 @@ const scanExmp = `Scan reels for "Slotopol" game for reels set nearest to 100%%:
 Scan reels for "Dolphins Pearl" game for reels sets nearest to 92%% with 10 selected lines:
   %[1]s bf -g="Novomatic / Dolphins Pearl" -r=92 -l=10
 Scan reels with using Monte Carlo method for "Sizzling Hot" game for reels sets nearest to 95.5%% with 5 selected lines and expected precision 0.1%%:
-  %[1]s mc -g="Novomatic / Sizzling Hot" -r=95.5 -l=5 --prec=0.1`
+  %[1]s mc -g="Novomatic / Sizzling Hot" -r=95.5 -l=5 --prec=0.1
+Use precalculated data if it possible:
+  %[1]s -f=appdata/snap/** bf -g=ct/hypercuber -r=95 --cache`
 
 func SetupParSheet(pf *pflag.FlagSet, sp *game.ScanPar, gi *game.GameInfo) (err error) {
 	var ok bool
@@ -146,16 +148,17 @@ var scanCmd = &cobra.Command{
 			return
 		}
 		var aid = util.ToID(alias)
-		var gi *game.GameInfo
+		var ai *game.AlgInfo
 		var ok bool
-		if gi, ok = game.InfoMap[aid]; !ok {
+		if ai, ok = game.AlgMap[aid]; !ok {
 			cfg.Fatalf("game name \"%s\" does not recognized", alias)
 			return
 		}
-		if len(gi.RTP) == 0 {
+		if len(ai.RTP) == 0 {
 			cfg.Fatalf("RTP list does not complete for \"%s\"", alias)
 			return
 		}
+		var gi = ai.GetGameInfo(aid)
 
 		var scan game.Scanner
 		if scan, ok = game.ScanFactory[aid]; !ok {
@@ -164,7 +167,7 @@ var scanCmd = &cobra.Command{
 		}
 		if scan == nil {
 			fmt.Println()
-			fmt.Printf("*** scanner for '%s' game does not provided ***\n", gi.ID())
+			fmt.Printf("*** scanner for '%s' game does not provided ***\n", aid)
 		}
 
 		var sp game.ScanPar
@@ -176,7 +179,7 @@ var scanCmd = &cobra.Command{
 			sp.Method = game.CMmontecarlo
 		}
 
-		if err = SetupParSheet(pf, &sp, gi); err != nil {
+		if err = SetupParSheet(pf, &sp, &gi); err != nil {
 			cfg.Fatalf(err.Error())
 			return
 		}

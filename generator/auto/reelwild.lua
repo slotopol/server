@@ -128,3 +128,4 @@ f:close()
 print(string.format("%d entries in complete file, spent %g seconds", #t, os.clock()))
 
 os.remove(genfile)
+print("complete, time elapsed: "..os.clock())

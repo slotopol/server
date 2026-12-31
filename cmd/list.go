@@ -215,15 +215,20 @@ var listCmd = &cobra.Command{
 			fexclist = append(fexclist, flist)
 		}
 
-		var alg = map[*game.AlgDescr]int{}
+		var alg = map[*game.AlgInfo]int{}
 		var prov = map[string]int{}
-		var gamelist = make([]*game.GameInfo, 0, 256)
-		for aid, gi := range game.InfoMap {
-			_ = aid
-			if game.Passes(gi, finclist, fexclist) {
-				alg[gi.AlgDescr]++
-				prov[gi.Prov]++
-				gamelist = append(gamelist, gi)
+		var gamelist = make([]game.GameInfo, 0, 256)
+		for _, ai := range game.AlgList {
+			for _, a := range ai.Aliases {
+				var gi = game.GameInfo{
+					GameAlias: a,
+					AlgDescr:  &ai.AlgDescr,
+				}
+				if game.Passes(&gi, finclist, fexclist) {
+					alg[ai]++
+					prov[gi.Prov]++
+					gamelist = append(gamelist, gi)
+				}
 			}
 		}
 
@@ -244,7 +249,7 @@ var listCmd = &cobra.Command{
 				}
 			})
 			for _, gi := range gamelist {
-				fmt.Println(FormatGameInfo(gi))
+				fmt.Println(FormatGameInfo(&gi))
 			}
 		}
 		if is, _ := pf.GetBool("stat"); is {

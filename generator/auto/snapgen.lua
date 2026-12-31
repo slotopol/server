@@ -113,3 +113,5 @@ for i, rtp in ipairs(list) do
 	f:write(rawdata)
 	f:close()
 end
+
+print("complete, time elapsed: "..os.clock())

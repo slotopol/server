@@ -159,7 +159,7 @@ type (
 
 var (
 	AlgList     = []*AlgInfo{}
-	InfoMap     = map[string]*GameInfo{}
+	AlgMap      = map[string]*AlgInfo{}
 	GameFactory = map[string]func() Gamble{}
 	ScanFactory = map[string]Scanner{}
 )
@@ -178,15 +178,31 @@ func MakeRtpList[T any](reelsmap map[float64]T) []float64 {
 	return list
 }
 
-func (ga *GameAlias) ID() string {
+func (ga GameAlias) ID() string {
 	return util.ToID(ga.Prov + "/" + ga.Name)
+}
+
+func (ai *AlgInfo) GetAlias(aid string) GameAlias {
+	for _, a := range ai.Aliases {
+		if aid == a.ID() {
+			return a
+		}
+	}
+	return GameAlias{}
+}
+
+func (ai *AlgInfo) GetGameInfo(aid string) GameInfo {
+	return GameInfo{
+		GameAlias: ai.GetAlias(aid),
+		AlgDescr:  &ai.AlgDescr,
+	}
 }
 
 func (ai *AlgInfo) SetupFactory(game func(int) Gamble, scan Scanner) {
 	AlgList = append(AlgList, ai)
 	for _, ga := range ai.Aliases {
 		var aid = ga.ID()
-		if _, ok := InfoMap[aid]; ok {
+		if _, ok := AlgMap[aid]; ok {
 			panic(fmt.Errorf("%s: %w", aid, ErrAidHas))
 		}
 		if ai.GT == GTslot {
@@ -200,10 +216,7 @@ func (ai *AlgInfo) SetupFactory(game func(int) Gamble, scan Scanner) {
 				cfg.Warnf("%s: both LN and WN are zero", aid)
 			}
 		}
-		InfoMap[aid] = &GameInfo{
-			GameAlias: ga,
-			AlgDescr:  &ai.AlgDescr,
-		}
+		AlgMap[aid] = ai
 		GameFactory[aid] = func() Gamble { return game(ga.LNum) }
 		ScanFactory[aid] = scan // can be nil
 	}

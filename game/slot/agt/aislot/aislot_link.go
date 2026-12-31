@@ -8,7 +8,7 @@ import (
 	"github.com/slotopol/server/game"
 )
 
-const aid = "agt/aislot"
+const aid = "agt/ai"
 
 //go:embed aislot_data.yaml
 var data []byte
